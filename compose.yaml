@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: books
+      POSTGRES_USER: books
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+    ports:
+      - "127.0.0.1:54329:5432"  # 이 컴퓨터에서만 접속할 수 있다
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U books
+      interval: 2s
+
+volumes:
+  db:

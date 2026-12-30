@@ -1,0 +1,9 @@
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+.claude/settings.local.json
+phases/**/*-output.json
+.env
+data/cache/
+frontend/dist/

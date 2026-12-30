@@ -1,0 +1,25 @@
+export type Question = { slug: string; text: string };
+export type Situation = { name: string; questions: Question[] };
+export type Library = { code: string; name: string; homepage: string };
+export type ReadBook = { title: string; author: string; class_no: string };
+export type Status = "대출 가능" | "대출 중" | "소장 안 함" | "확인 못 함";
+export type Book = ReadBook & { ais: number; statuses: Record<string, Status> };
+export type Found = { books: Book[]; alternatives: Book[] };
+
+async function call<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(path, options);
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
+
+export const getSituations = () =>
+  call<{ week: string | null; situations: Situation[] }>("/api/situations");
+export const getRegions = () => call<Record<string, string[]>>("/api/regions");
+export const getLibraries = (sido: string, sigungu: string) =>
+  call<Library[]>(`/api/libraries?${new URLSearchParams({ sido, sigungu })}`);
+export const getRecommendations = (questions: string[], libraries: string[], read: ReadBook[]) =>
+  call<Found>("/api/recommendations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ questions, libraries, read }),
+  });
