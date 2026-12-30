@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getRecommendations, getSituations, type Found, type Library, type ReadBook, type Situation } from "./api";
 import { BookList } from "./BookList";
+import { facts } from "./facts";
 import { LibraryPicker } from "./LibraryPicker";
 import { useSaved } from "./saved";
 
@@ -63,7 +64,7 @@ export function App() {
     <>
       <header>
         <h1>AI가 추천한 책,<br />우리 동네 도서관에서 빌리기</h1>
-        <p>지금 어떤 책이 필요한지 고르면, AI 여러 곳이 함께 추천한 책이 내 도서관에 있는지 찾아 드려요.</p>
+        <p>이번 주말 도서관에서 뭘 빌릴지 고민이라면, AI들이 추천한 책 중 내 도서관에서 빌릴 수 있는 책을 가기 전에 찾아보세요.</p>
       </header>
       <main>
         <section className="stacks" aria-labelledby="situation">
@@ -124,6 +125,7 @@ export function App() {
                   : allUnknown ? "지금은 대출 상태를 확인하지 못했어요"
                   : "어제 기준으로 빌릴 수 있는 책을 찾지 못했어요"}</h2>
               )}
+              {facts(books).map((fact) => <p className="fact" key={fact}>{fact}</p>)}
               <h3>AI에게 실제로 한 질문</h3>
               <ul className="asked">
                 {asked.map((question) => (

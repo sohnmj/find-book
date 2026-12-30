@@ -3,7 +3,7 @@
 AI들이 추천한 책(GenRank)을 사용자가 고른 도서관의 대출 상태(도서관 정보나루)와 연결하는 웹 서비스다. GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작이다.
 
 ## 명령어
-- 테스트: `python -m pytest -q tests`
+- 테스트: `python -m pytest -q tests`, 화면은 `npm --prefix frontend test`
 - 하네스 실행: `python scripts/execute.py <phase>`
 - 개발용 DB: `docker compose up -d --wait db` (DB를 쓰는 테스트에도 필요하다)
 - API: `python -m uvicorn backend.app.api.main:app`
