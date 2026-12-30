@@ -43,7 +43,7 @@ def match(name, answers, search):
 
 def books_titled(title, search):
     docs = [doc for doc in search(title)
-            if same_title(doc, title) and not VIDEO.search(doc["authors"])
+            if same_title(doc, title) and is_isbn(doc["isbn13"]) and not VIDEO.search(doc["authors"])
             and not ADAPTED_BY.search(doc["authors"]) and not ADAPTED_FOR.search(doc["bookname"])]
     volumes = {volume(doc) for doc in docs}
     return [doc for doc in docs if not is_later_volume(volume(doc), volumes)]
@@ -56,6 +56,12 @@ def confirm(name, reason, title, author, docs):
     class_no = next((doc["class_no"] for doc in docs if doc["class_no"]), "")
     return Match(name, CONFIRMED, reason, title, author, class_no,
                  [doc["isbn13"] for doc in docs[:MAX_EDITIONS]])
+
+
+def is_isbn(text):
+    """정보나루에는 검증 숫자가 틀린 ISBN이 섞여 있고, 그 ISBN으로는 대출 상태를 조회할 수 없다."""
+    return bool(re.fullmatch(r"97[89]\d{10}", text)) and sum(
+        int(digit) * (3 if place % 2 else 1) for place, digit in enumerate(text)) % 10 == 0
 
 
 def written_by(doc, author):
