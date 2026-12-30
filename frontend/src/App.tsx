@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { getRecommendations, type Found, type Library, type ReadBook, type RecommendedBook } from "./api";
 import { BookList } from "./BookList";
 import { facts } from "./facts";
+import { dayBefore, withSample } from "./comparison";
+import { Finding } from "./Finding";
 import { LibraryPicker } from "./LibraryPicker";
-import { findPage, questionPath, situationPath, situations, week } from "./pages";
+import { comparison, findPage, questionPath, situationPath, situations, week } from "./pages";
 import { useSaved } from "./saved";
 
 const isSame = (one: ReadBook, other: ReadBook) =>
@@ -67,9 +69,13 @@ export function App({ initialPath }: { initialPath: string }) {
     Object.values(book.statuses).includes("대출 가능")).length;
   const allUnknown = books.length > 0 && books.every((book) =>
     Object.values(book.statuses).every((status) => status === "확인 못 함"));
-  // 도서관을 고르기 전이나 대출 상태를 못 받았을 때는 추천 도서만 보여 준다.
+  // 도서관을 고르기 전에는 큰 도서관의 결과를 예시로, 대출 상태를 못 받았을 때는 추천 도서만 보여 준다.
   const onlyRecommended = picking || Boolean(problem);
-  const recommended = unread(page.books).map((book) => ({ ...book, statuses: {} }));
+  const sample = picking && comparison ? comparison : undefined;
+  const withoutStatus = (books: RecommendedBook[]) => books.map((book) => ({ ...book, statuses: {} }));
+  const recommended = sample ? withSample(unread(page.books), sample) : withoutStatus(unread(page.books));
+  const shown = sample ? sample.libraries.slice(0, 1) : libraries;
+  const example = situations.find((one) => one.slug === "thriller") ?? situations[0];
 
   return (
     <>
@@ -92,6 +98,21 @@ export function App({ initialPath }: { initialPath: string }) {
         </section>
 
         <div ref={next} />
+        {!situation && comparison && <Finding comparison={comparison} week={week} />}
+        {!situation && sample && (
+          <section aria-labelledby="example">
+            <h2 id="example">{shown[0].name}에서 찾으면 이렇게 나와요</h2>
+            <p className="example-of">“{example.name}”를 골랐을 때, {dayBefore(sample.checked_on)} 기준 결과예요.
+              AI에게 한 질문은{" "}
+              {example.questions.map((question, n) => (
+                <span key={question.slug}>{n > 0 && ", "}
+                  <a href={`https://www.genrank.com/ko-kr/q/${question.slug}`} target="_blank" rel="noreferrer">{question.text}</a>
+                </span>
+              ))} ({week} 측정 주)</p>
+            <BookList books={withSample(example.books, sample).slice(0, 5)} libraries={shown} />
+            <a className="primary" {...linkTo(situationPath(example), true)}>내 도서관에서 찾아보기</a>
+          </section>
+        )}
         {situation && situation.questions.length > 1 && (
           <section aria-labelledby="question">
             <h2 id="question">조금 더 좁혀 볼까요?</h2>
@@ -121,7 +142,9 @@ export function App({ initialPath }: { initialPath: string }) {
               {onlyRecommended ? (
                 <>
                   <h2 id="result">AI들이 추천한 책 <b>{recommended.length}권</b></h2>
-                  {picking && <p className="fact">내 도서관을 고르면 빌릴 수 있는 책부터 보여 드려요.</p>}
+                  {sample && <p className="fact">예를 들어 {shown[0].name}에서는 {dayBefore(sample.checked_on)} 기준으로{" "}
+                    <b>{recommended.filter((book) => Object.values(book.statuses).includes("대출 가능")).length}권</b>을 빌릴 수 있어요.</p>}
+                  {picking && <p className="fact">내 도서관을 고르면 거기서 빌릴 수 있는 책부터 보여 드려요.</p>}
                 </>
               ) : !found ? (
                 <div className="searching">
@@ -150,7 +173,7 @@ export function App({ initialPath }: { initialPath: string }) {
             </div>
             {problem && <p className="notice" role="alert">{problem}{" "}
               <button type="button" className="text" onClick={() => setAttempt(attempt + 1)}>다시 시도</button></p>}
-            {onlyRecommended && <BookList books={recommended} libraries={libraries} onRead={markRead} />}
+            {onlyRecommended && <BookList books={recommended} libraries={shown} onRead={markRead} />}
             {found && !onlyRecommended && (
               <>
                 {alternatives.length > 0 && (

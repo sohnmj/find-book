@@ -15,7 +15,6 @@ from backend.app.books.review import COLUMNS, recommended_books, resolve, rows_t
 from backend.app.books.store import save_books
 from backend.app.clients.data4library import search_books
 from backend.app.clients.genrank import question_results
-from backend.app.clients.render import rebuild_site
 from backend.app.config import ROOT, read_env
 from backend.app.questions import SLUGS
 
@@ -57,8 +56,6 @@ def main():
     write_review(review + new_rows)
     print(week, dict(Counter(found.status for found in matches)), f"추천 도서 {len(books)}권,",
           f"검수표에 추가 {len(new_rows)}개")
-    if hook := keys.get("RENDER_DEPLOY_HOOK"):  # 서버의 .env에만 있다
-        print("화면 다시 만들기:", "요청함" if rebuild_site(hook) else "요청 실패, 내일 다시 함")
 
 
 def this_week_results(key):

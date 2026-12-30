@@ -6,7 +6,7 @@ const api = process.env.API_URL ?? "https://find-book-c5rd.onrender.com";
 const response = await fetch(`${api}/api/situations`, { signal: AbortSignal.timeout(60_000) });
 if (!response.ok) throw new Error(`추천 도서를 받지 못함: ${response.status}`);
 const data = await response.json();
-if (!data.week || !data.situations.length || !data.situations.every((one) => one.slug && one.books?.length)) {
+if (!("comparison" in data) || !data.week || !data.situations.length || !data.situations.every((one) => one.slug && one.books?.length)) {
   throw new Error("추천 도서가 비었거나 서버가 예전 버전임");
 }
 writeFileSync(new URL("../src/data.json", import.meta.url), JSON.stringify(data));

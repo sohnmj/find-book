@@ -11,6 +11,7 @@ from backend.app.books import store as books_store
 from backend.app.clients.data4library import check_loan
 from backend.app.config import read_env
 from backend.app.libraries import store as libraries_store
+from backend.app.loans.comparison import latest
 from backend.app.loans.status import loan_statuses
 from backend.app.ranking.recommend import by_taste, key, recommend
 from backend.app.situations import SITUATIONS
@@ -59,7 +60,7 @@ def situations(conn: Database):
               "questions": [{"slug": slug, "text": texts[slug], "books": books([slug])}
                             for slug in slugs if slug in texts]}
              for situation, (name, slugs) in SITUATIONS.items()]
-    return {"week": books_store.current_week(conn),
+    return {"week": books_store.current_week(conn), "comparison": latest(conn),
             "situations": [situation for situation in found if situation["questions"]]}
 
 

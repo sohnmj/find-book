@@ -7,7 +7,7 @@ const STATUS_CLASS: Record<Status, string> = {
 export function BookList({ books, libraries, onRead }: {
   books: Book[];
   libraries: Library[];
-  onRead: (book: Book) => void;
+  onRead?: (book: Book) => void;
 }) {
   return (
     <ol className="books">
@@ -34,8 +34,8 @@ export function BookList({ books, libraries, onRead }: {
               ))}
             </ul>
           </div>
-          <button type="button" className="read" onClick={() => onRead(book)}
-            aria-label={`${book.title} 읽었어요`}>읽었어요</button>
+          {onRead && <button type="button" className="read" onClick={() => onRead(book)}
+            aria-label={`${book.title} 읽었어요`}>읽었어요</button>}
         </li>
       ))}
     </ol>

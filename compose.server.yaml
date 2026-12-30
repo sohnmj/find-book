@@ -46,6 +46,7 @@ services:
       sh -c "while true; do
       python -m backend.app.jobs.collect_libraries;
       python -m backend.app.jobs.collect_books;
+      python -m backend.app.jobs.compare_libraries;
       sleep 86400; done"
 
 volumes:

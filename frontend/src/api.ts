@@ -5,6 +5,12 @@ export type Library = { code: string; name: string; homepage: string };
 export type ReadBook = { title: string; author: string; class_no: string };
 export type Status = "대출 가능" | "대출 중" | "소장 안 함" | "확인 못 함";
 export type Book = ReadBook & { ais: number; statuses: Record<string, Status> };
+/** 큰 도서관들에서 하루 한 번 조회한 추천 도서의 대출 상태. 첫 도서관을 예시로 쓴다. */
+export type Comparison = {
+  checked_on: string;
+  libraries: Library[];
+  books: { title: string; author: string; ais: number; statuses: Record<string, Status> }[];
+};
 export type Found = { books: Book[]; alternatives: Book[] };
 
 async function call<T>(path: string, options?: RequestInit): Promise<T> {

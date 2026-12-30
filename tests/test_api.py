@@ -1,10 +1,14 @@
 """화면이 부르는 HTTP API. DB는 실제이고 정보나루만 정해 둔 답으로 대신한다."""
+from datetime import date
+
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.api.main import app, database, loan_checker
 from backend.app.books.store import save_books
+from backend.app.clients.data4library import LibraryError
 from backend.app.libraries.store import save_libraries
+from backend.app.loans.comparison import compare
 
 THRILLER, JAPAN, EASY = ("books-thriller-best-general", "books-thriller-best-general-2",
                          "books-best-general-2")
@@ -121,3 +125,33 @@ def test_도서관은_실제로_있는_곳을_1곳에서_3곳까지_고른다(cl
 
 def test_모르는_질문은_거절한다(client):
     assert ask(client, ["없는-질문"]).status_code == 422
+
+
+BIG_LIBRARIES = {"1": "서울 도서관1", "2": "대전 도서관2"}
+
+
+def test_큰_도서관들의_대출_상태를_조회한_날짜와_함께_준다(client, conn):
+    checked = {("1", "a"): (True, True), ("1", "b"): (True, False)}
+
+    compare(conn, BIG_LIBRARIES, date(2026, 12, 30),
+            lambda library, isbn: checked.get((library, isbn), (False, False)))
+
+    found = client.get("/api/situations").json()["comparison"]
+    assert (found["checked_on"], found["libraries"]) == ("2026-12-30", [
+        {"code": "1", "name": "서울 도서관1", "homepage": "https://example.org"},
+        {"code": "2", "name": "대전 도서관2", "homepage": "https://example.org"}])
+    assert {b["title"]: b["statuses"] for b in found["books"]} == {
+        "종의 기원": {"1": "대출 가능", "2": "소장 안 함"},
+        "화차": {"1": "대출 중", "2": "소장 안 함"},
+        "악의": {"1": "소장 안 함", "2": "소장 안 함"}}
+
+
+def test_확인하지_못한_책이_많은_날은_지난_비교를_그대로_둔다(client, conn):
+    def fail(library, isbn):
+        raise LibraryError("한도 초과")
+
+    assert client.get("/api/situations").json()["comparison"] is None
+    assert compare(conn, BIG_LIBRARIES, date(2026, 12, 30), lambda *_: (True, True))
+    assert not compare(conn, BIG_LIBRARIES, date(2026, 12, 31), fail)
+
+    assert client.get("/api/situations").json()["comparison"]["checked_on"] == "2026-12-30"

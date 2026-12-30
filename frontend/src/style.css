@@ -131,6 +131,24 @@ select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding
 .asked a span:last-child { text-decoration: underline; text-decoration-color: #93a19a; text-underline-offset: 4px; }
 .asked a:hover { border-color: var(--green); }
 .notice { padding: 10px 14px; background: #fdeeda; border-radius: 6px; }
+/* 이번 주 발견. 책장의 빈자리(.gone)가 대출 중인 비율이다. */
+.finding .tag { width: fit-content; padding: 2px 10px; font-size: .875rem; font-weight: 700; background: #ffd34d; }
+.finding h2 { margin: 10px 0 20px; font-size: clamp(1.35rem, 4.4vw, 1.75rem); line-height: 1.35; font-weight: 800; letter-spacing: -.03em; }
+.finding h2 b { color: #b03a2e; font-weight: inherit; }
+.shelves { display: grid; gap: 18px; }
+.shelves p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-bottom: 6px; font-weight: 700; }
+.shelves p span { font-size: .9rem; font-weight: 500; color: var(--soft); }
+.shelf { display: flex; align-items: flex-end; gap: 2px; height: 52px; padding: 0 5px; background: var(--inside); border: solid var(--oak); border-width: 0 5px 7px; }
+.shelf i { flex: 1; height: 40px; background: #1b5549; border-radius: 1px 1px 0 0; }
+.shelf i:nth-child(3n) { height: 36px; background: #c9a24e; }
+.shelf i:nth-child(4n+1) { height: 43px; background: #8a3b21; }
+.shelf i:nth-child(5n+2) { height: 38px; background: #1f4468; }
+.shelf i.gone { background: none; border: 1px dashed rgb(255 255 255 / .3); border-bottom: 0; }
+.finding .note { margin: 8px 0 14px; }
+.finding details { margin-top: 10px; }
+.finding details p + p { margin-top: 10px; }
+.example-of { margin-bottom: 14px; color: var(--soft); }
+a.primary { display: flex; align-items: center; justify-content: center; margin-top: 14px; text-decoration: none; }
 .note, details p { color: var(--soft); }
 .note { margin-top: 16px; font-size: .9rem; }
 .group { margin: 24px 0 10px; font-size: 1rem; }

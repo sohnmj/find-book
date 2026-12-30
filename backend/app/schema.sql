@@ -30,6 +30,12 @@ CREATE TABLE IF NOT EXISTS books (
     PRIMARY KEY (title, author)
 );
 
+-- 큰 도서관들의 추천 도서 대출 상태. 화면의 예시와 "이번 주 발견"에 쓴다
+CREATE TABLE IF NOT EXISTS comparisons (
+    checked_on date PRIMARY KEY,
+    body       jsonb NOT NULL
+);
+
 -- 이번 주에 답을 받은 GenRank 질문
 CREATE TABLE IF NOT EXISTS questions (
     slug     text PRIMARY KEY,

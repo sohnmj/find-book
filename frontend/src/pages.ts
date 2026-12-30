@@ -1,9 +1,12 @@
-import type { Question, RecommendedBook, Situation } from "./api";
+import type { Comparison, Question, RecommendedBook, Situation } from "./api";
 import data from "./data.json";
 
 export const SITE = "https://find-book-c5rd.onrender.com";
 export const week: string = data.week;
 export const situations: Situation[] = data.situations;
+
+/** 서버가 아직 견주지 못했으면 없다. */
+export const comparison = data.comparison as Comparison | null;
 
 export type Page = {
   path: string;
