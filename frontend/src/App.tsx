@@ -171,9 +171,9 @@ export function App() {
         )}
       </main>
       <footer>
-        <p>출처: AI 추천 <a href="https://www.genrank.com" target="_blank" rel="noreferrer">GenRank.com</a>
-          {week && ` (${week} 측정 주)`}, 소장·대출 정보{" "}
-          <a href="https://www.data4library.kr" target="_blank" rel="noreferrer">도서관 정보나루</a></p>
+        <p>출처: <a href="https://www.genrank.com" target="_blank" rel="noreferrer">GenRank.com</a>
+          {week ? ` (AI 추천, ${week} 측정 주)` : " (AI 추천)"},{" "}
+          <a href="https://www.data4library.kr" target="_blank" rel="noreferrer">도서관 정보나루</a> (소장·대출 정보)</p>
         <p>상황 이름은 이 서비스가 붙였고, AI 2곳 이상이 말한 책만 보여 줍니다.
           추천한 AI 수는 이번 주 도서 질문 전체를 합쳐 셉니다.</p>
       </footer>
