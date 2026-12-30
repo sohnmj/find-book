@@ -66,13 +66,16 @@ export function App() {
         <p>지금 어떤 책이 필요한지 고르면, AI 여러 곳이 함께 추천한 책이 내 도서관에 있는지 찾아 드려요.</p>
       </header>
       <main>
-        <section aria-labelledby="situation">
+        <section className="stacks" aria-labelledby="situation">
           <h2 id="situation">어떤 책을 찾으세요?</h2>
           {failed && <p className="notice" role="alert">질문을 불러오지 못했어요. 새로고침해 주세요.</p>}
-          <div className="situations">
+          <div className="bookcase">
             {situations.map((one) => (
               <button type="button" key={one.name} aria-pressed={one.name === situation?.name}
-                onClick={() => choose(one)}>{one.name}</button>
+                onClick={() => choose(one)}>
+                <span className="name">{one.name}</span>
+                <span className="label">질문 <b>{one.questions.length}개</b></span>
+              </button>
             ))}
           </div>
         </section>
@@ -93,7 +96,7 @@ export function App() {
           </section>
         )}
 
-        <section aria-labelledby="library">
+        <section className="index-card" aria-labelledby="library">
           <h2 id="library">내 도서관</h2>
           {picking
             ? <LibraryPicker chosen={libraries}

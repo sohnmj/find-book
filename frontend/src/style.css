@@ -1,6 +1,7 @@
 :root {
   --paper: #f2f5f3; --card: #ffffff; --ink: #15231d; --soft: #55645d; --line: #cfd8d3;
   --green: #17352b; --go: #08704a; --focus: #1d5fd1;
+  --oak: #b5854f; --oak-dark: #8a6136; --inside: #0d211a;
   color: var(--ink); background: var(--paper);
   font: 16px/1.6 "Pretendard Variable", Pretendard, system-ui, sans-serif;
   word-break: keep-all; overflow-wrap: anywhere;
@@ -13,22 +14,57 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 a { color: inherit; text-underline-offset: 3px; }
 
-header { background: var(--green); color: #fff; padding: 40px 20px 32px; }
+header { background: var(--green); color: #fff; padding: 40px 20px 0; }
 header > * { max-width: 760px; margin-inline: auto; }
 h1 { font-size: clamp(1.75rem, 6.5vw, 2.6rem); line-height: 1.25; font-weight: 800; letter-spacing: -.03em; }
 header p { margin-top: 14px; color: #cfe0d8; }
-main, footer { max-width: 800px; margin-inline: auto; padding: 0 20px; }
+main > *, footer { max-width: 800px; margin-inline: auto; padding: 0 20px; }
 main > section, details { margin-top: 36px; }
 h2 { font-size: 1.25rem; line-height: 1.4; font-weight: 750; letter-spacing: -.02em; margin-bottom: 14px; }
 
-.situations { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.situations button { min-height: 68px; padding: 12px 14px; text-align: left; line-height: 1.35; font-weight: 600;
-  background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+/* 책장. 한 칸은 책 자리(--row)와 선반(--board)이고, 책이 넘치면 배경의 선반도 함께 늘어난다. */
+main > .stacks { max-width: none; margin-top: 0; padding-block: 32px 40px; background: var(--green); color: #fff; }
+.stacks > * { max-width: 760px; margin-inline: auto; }
+.stacks .notice { margin-bottom: 14px; color: var(--ink); }
+.stacks :focus-visible { outline-color: #fff; }
+.bookcase { --row: 322px; --board: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  grid-auto-rows: var(--row); gap: var(--board) 3px; align-items: end;
+  box-sizing: content-box; min-height: var(--row); padding: 0 6px var(--board);
+  border: solid var(--oak); border-width: 12px 12px 0; border-radius: 4px 4px 0 0;
+  background: linear-gradient(transparent var(--row), var(--oak) var(--row), var(--oak) calc(100% - 4px), var(--oak-dark) calc(100% - 4px))
+    0 0 / 100% calc(var(--row) + var(--board)) var(--inside); }
+.bookcase button { --cloth: #7d2e2b; --foil: #fff; display: flex; flex-direction: column; align-items: center;
+  justify-content: space-between; width: 100%; height: 284px; padding: 18px 5px 14px; color: var(--foil);
+  border: 0; border-radius: 3px 3px 0 0; box-shadow: inset 0 8px 0 -6px var(--foil), inset 0 11px 0 -10px var(--foil);
+  background: linear-gradient(90deg, rgb(0 0 0 / .28), transparent 18%, rgb(255 255 255 / .1) 40%, transparent 70%, rgb(0 0 0 / .22)) var(--cloth); }
+.bookcase button:nth-child(9n+2) { --cloth: #24507a; height: 294px; }
+.bookcase button:nth-child(9n+3) { --cloth: #d9b45f; --foil: #2b1d08; height: 276px; }
+.bookcase button:nth-child(9n+4) { --cloth: #3c3f6b; height: 298px; }
+.bookcase button:nth-child(9n+5) { --cloth: #e6dfcf; --foil: #24302b; height: 288px; }
+.bookcase button:nth-child(9n+6) { --cloth: #1f6356; height: 302px; }
+.bookcase button:nth-child(9n+7) { --cloth: #9c4427; height: 280px; }
+.bookcase button:nth-child(9n+8) { --cloth: #4a4f55; height: 296px; }
+.bookcase button:nth-child(9n) { --cloth: #6b3d5c; height: 282px; }
+.bookcase .name { writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap;
+  font-size: .94rem; letter-spacing: -.08em; word-spacing: -.6em; font-weight: 650; line-height: 1.2; }
+.bookcase .label { width: 100%; max-width: 48px; padding: 2px 0; font-size: .75rem; line-height: 1.3; text-align: center;
+  color: var(--ink); background: #fff; border-radius: 2px; }
+.bookcase .label b { display: block; }
+.bookcase button:hover { transform: translateY(-6px); }
+.bookcase button[aria-pressed="true"] { transform: translateY(-16px); }
+.bookcase button[aria-pressed="true"] .label { background: #ffd34d; }
 .questions { display: flex; flex-wrap: wrap; gap: 8px; }
 .questions button { min-height: 44px; padding: 8px 14px; text-align: left; background: var(--card);
   border: 1px solid var(--line); border-radius: 6px; }
-.situations button:hover, .questions button:hover { border-color: var(--green); }
-button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.questions button:hover { border-color: var(--green); }
+.questions button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* 도서관 목록 카드. 아래 구멍은 카드를 서랍에 꿰던 자리다. */
+main > .index-card { position: relative; width: calc(100% - 40px); max-width: 760px; padding: 16px 20px 48px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+.index-card h2 { padding-bottom: 10px; border-bottom: 2px solid #c8453b; }
+.index-card::after { content: ""; position: absolute; left: 50%; bottom: 14px; width: 18px; height: 18px; margin-left: -9px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 50%; }
 
 .picker { display: grid; gap: 14px; }
 .selects { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -81,8 +117,8 @@ details li { display: flex; align-items: center; justify-content: space-between;
 footer { margin-top: 56px; padding-block: 20px 40px; font-size: .875rem; color: var(--soft); }
 
 @media (max-width: 480px) {
-  .situations { grid-template-columns: 1fr 1fr; }
+  .bookcase { padding-inline: 3px; border-width: 8px 8px 0; }
   .book { grid-template-columns: 54px 1fr; }
   .read { grid-column: 2; justify-self: start; }
 }
-@media (prefers-reduced-motion: no-preference) { button { transition: background-color .15s, border-color .15s; } }
+@media (prefers-reduced-motion: no-preference) { button { transition: background-color .15s, border-color .15s, transform .15s; } }
