@@ -1,6 +1,6 @@
 # 아키텍처
 
-FastAPI, PostgreSQL, React + Vite. 고정 IP 서버 1대에 Docker로 함께 배포한다.
+FastAPI, PostgreSQL, React + Vite. 화면은 Render, 나머지는 오라클 서버에 Docker로 배포한다.
 
 ## 폴더 구조
 ```
@@ -34,6 +34,20 @@ python -m uvicorn backend.app.api.main:app     # API (8000번)
 npm --prefix frontend install
 npm --prefix frontend run dev                  # 화면 (5173번)
 ```
+
+## 배포
+다른 서비스가 함께 도는 서버다. 이 서비스는 `books`라는 Docker 묶음으로만 다루고 8100번 포트만 연다.
+
+서버: 저장소를 받고 `.env`에 `GENRANK_API_KEY`, `DATA4LIBRARY_API_KEY`, `POSTGRES_PASSWORD`(영문과 숫자만)를 넣은 뒤 실행한다. 수집은 켤 때와 그 뒤 하루마다 돈다.
+```
+docker compose -f compose.server.yaml up -d --build
+docker compose -f compose.server.yaml logs collect   # 수집 결과
+```
+Render: Static Site를 만들고 아래처럼 정한다. 서버 주소는 공개 저장소에 적지 않고 Render 화면에서만 넣는다.
+- Root Directory `frontend`, Build Command `npm ci && npm run build`, Publish Directory `dist`
+- Redirects/Rewrites에 Rewrite 추가: `/api/*` → `http://서버IP:8100/api/*`
+
+검수표는 이미지에 들어 있다. 서버에서 새로 추가된 "확인 필요" 줄은 컨테이너를 다시 만들면 사라지므로, 검수는 저장소의 `data/review.csv`에서 하고 다시 배포한다.
 
 ## 모듈 경계
 - 외부 API는 `clients/`에서만 호출한다. 키가 화면이나 로그에 나가지 않게 하고, 호출량을 한곳에서 세기 위해서다.

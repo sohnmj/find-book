@@ -1,0 +1,4 @@
+*
+!backend
+!data/review.csv
+**/__pycache__

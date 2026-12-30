@@ -1,0 +1,53 @@
+# 서버용. 다른 서비스가 도는 서버라서 메모리와 로그 크기에 상한을 둔다.
+# 실행: docker compose -f compose.server.yaml up -d --build
+name: books
+
+x-app: &app
+  build: .
+  image: books-app
+  restart: unless-stopped
+  environment:
+    DATABASE_URL: postgresql://books:${POSTGRES_PASSWORD:?.env에 넣어야 한다}@db:5432/books
+  volumes:
+    - ./.env:/app/.env:ro
+    - cache:/app/data/cache
+  depends_on:
+    db:
+      condition: service_healthy
+  mem_limit: 512m
+  logging: &logging
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: books
+      POSTGRES_USER: books
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U books
+      interval: 5s
+    mem_limit: 512m
+    logging: *logging
+
+  api:
+    <<: *app
+    ports:
+      - "8100:8000"
+
+  # 매일 돌지만 이번 주 답을 이미 받았으면 GenRank를 다시 부르지 않는다. 실패하면 다음 날 다시 한다.
+  collect:
+    <<: *app
+    command: >
+      sh -c "while true; do
+      python -m backend.app.jobs.collect_libraries;
+      python -m backend.app.jobs.collect_books;
+      sleep 86400; done"
+
+volumes:
+  db:
+  cache:
