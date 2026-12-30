@@ -19,7 +19,8 @@ export function BookList({ books, libraries, onRead }: {
           </div>
           <div className="about">
             <h3>{book.title}</h3>
-            <p>{book.author} · AI {book.ais}곳이 추천</p>
+            <p>{book.author}</p>
+            <p className="ais"><span className="stars" aria-hidden>{"★".repeat(book.ais)}</span> AI {book.ais}곳이 추천</p>
             <ul className="statuses">
               {libraries.filter((library) => book.statuses[library.code]).map((library) => (
                 <li key={library.code}>

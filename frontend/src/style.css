@@ -1,5 +1,5 @@
 :root {
-  --paper: #f2f5f3; --card: #ffffff; --ink: #15231d; --soft: #55645d; --line: #cfd8d3;
+  --paper: #f2f5f3; --card: #ffffff; --ivory: #fbf8ef; --ink: #15231d; --soft: #55645d; --line: #cfd8d3;
   --green: #17352b; --go: #08704a; --focus: #1d5fd1;
   --oak: #b5854f; --oak-dark: #8a6136; --inside: #0d211a;
   color: var(--ink); background: var(--paper);
@@ -29,39 +29,65 @@ main > .stacks { max-width: none; margin-top: 0; padding-block: 32px 40px; backg
 .stacks :focus-visible { outline-color: #fff; }
 .bookcase { --row: 322px; --board: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
   grid-auto-rows: var(--row); gap: var(--board) 3px; align-items: end;
-  box-sizing: content-box; min-height: var(--row); padding: 0 6px var(--board);
+  box-sizing: content-box; max-width: 724px; min-height: var(--row); padding: 0 6px var(--board);
   border: solid var(--oak); border-width: 12px 12px 0; border-radius: 4px 4px 0 0;
   background: linear-gradient(transparent var(--row), var(--oak) var(--row), var(--oak) calc(100% - 4px), var(--oak-dark) calc(100% - 4px))
     0 0 / 100% calc(var(--row) + var(--board)) var(--inside); }
-.bookcase button { --cloth: #7d2e2b; --foil: #fff; display: flex; flex-direction: column; align-items: center;
-  justify-content: space-between; width: 100%; height: 284px; padding: 18px 5px 14px; color: var(--foil);
-  border: 0; border-radius: 3px 3px 0 0; box-shadow: inset 0 8px 0 -6px var(--foil), inset 0 11px 0 -10px var(--foil);
-  background: linear-gradient(90deg, rgb(0 0 0 / .28), transparent 18%, rgb(255 255 255 / .1) 40%, transparent 70%, rgb(0 0 0 / .22)) var(--cloth); }
-.bookcase button:nth-child(9n+2) { --cloth: #24507a; height: 294px; }
-.bookcase button:nth-child(9n+3) { --cloth: #d9b45f; --foil: #2b1d08; height: 276px; }
-.bookcase button:nth-child(9n+4) { --cloth: #3c3f6b; height: 298px; }
-.bookcase button:nth-child(9n+5) { --cloth: #e6dfcf; --foil: #24302b; height: 288px; }
-.bookcase button:nth-child(9n+6) { --cloth: #1f6356; height: 302px; }
-.bookcase button:nth-child(9n+7) { --cloth: #9c4427; height: 280px; }
-.bookcase button:nth-child(9n+8) { --cloth: #4a4f55; height: 296px; }
-.bookcase button:nth-child(9n) { --cloth: #6b3d5c; height: 282px; }
-.bookcase .name { writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap;
-  font-size: .94rem; letter-spacing: -.08em; word-spacing: -.6em; font-weight: 650; line-height: 1.2; }
-.bookcase .label { width: 100%; max-width: 48px; padding: 2px 0; font-size: .75rem; line-height: 1.3; text-align: center;
-  color: var(--ink); background: #fff; border-radius: 2px; }
+/* 책등. 천 질감과 접힌 홈은 모든 책이 같고, 장식(--deco)만 금박 줄·제목 띠·가죽 마디 세 가지로 다르다. */
+.bookcase button { --cloth: #6f2622; --foil: #f0d9a0; --line-of-foil: linear-gradient(var(--foil), var(--foil));
+  --ridge: linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .08) 40%, rgb(0 0 0 / .45));
+  display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 262px; padding: 26px 0 12px;
+  color: var(--foil); border: 0; border-radius: 1px 1px 0 0; box-shadow: 2px 0 4px rgb(0 0 0 / .55);
+  background: repeating-linear-gradient(90deg, #cdbf9f 0 2px, #8d7c5c 2px 3px) 50% 0 / calc(100% - 4px) 3px no-repeat,
+    var(--deco),
+    linear-gradient(90deg, rgb(0 0 0 / .5) 0 1px, rgb(255 255 255 / .14) 1px 2px, transparent 2px 6px,
+      rgb(0 0 0 / .38) 6px 7px, rgb(255 255 255 / .16) 7px 8px, transparent 8px calc(100% - 8px),
+      rgb(255 255 255 / .12) calc(100% - 8px) calc(100% - 7px), rgb(0 0 0 / .38) calc(100% - 7px) calc(100% - 6px),
+      transparent calc(100% - 6px) calc(100% - 1px), rgb(0 0 0 / .55) calc(100% - 1px)),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / .09) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .05) 0 1px, transparent 1px 3px), var(--cloth); }
+.bookcase button:nth-child(9n+2) { --cloth: #1f4468; min-height: 300px; }
+.bookcase button:nth-child(9n+3) { --cloth: #c9a24e; --foil: #2b1d08; min-height: 250px; }
+.bookcase button:nth-child(9n+4) { --cloth: #33365c; --panel: #15172c; min-height: 306px; }
+.bookcase button:nth-child(9n+5) { --cloth: #ddd4bf; --foil: #24302b; min-height: 286px; }
+.bookcase button:nth-child(9n+6) { --cloth: #1b5549; min-height: 304px; }
+.bookcase button:nth-child(9n+7) { --cloth: #8a3b21; min-height: 274px; }
+.bookcase button:nth-child(9n+8) { --cloth: #3d4247; --panel: #17191c; min-height: 296px; }
+.bookcase button:nth-child(9n) { --cloth: #5b3350; min-height: 266px; }
+/* 금박 줄 */
+.bookcase button:is(:nth-child(9n+3), :nth-child(9n+5), :nth-child(9n+7)) {
+  --deco: var(--line-of-foil) 0 14px / 100% 2px no-repeat, var(--line-of-foil) 0 19px / 100% 1px no-repeat,
+    var(--line-of-foil) 0 calc(100% - 69px) / 100% 1px no-repeat, var(--line-of-foil) 0 calc(100% - 64px) / 100% 2px no-repeat; }
+/* 가죽 마디 */
+.bookcase button:is(:nth-child(9n+2), :nth-child(9n+6), :nth-child(9n)) {
+  --deco: var(--ridge) 0 12px / 100% 7px no-repeat, var(--line-of-foil) 0 22px / 100% 1px no-repeat,
+    var(--line-of-foil) 0 calc(100% - 73px) / 100% 1px no-repeat, var(--ridge) 0 calc(100% - 63px) / 100% 7px no-repeat; }
+/* 제목 띠 */
+.bookcase button:is(:nth-child(9n+1), :nth-child(9n+4), :nth-child(9n+8)) { padding-top: 18px;
+  --deco: var(--line-of-foil) 0 12px / 100% 1px no-repeat, var(--line-of-foil) 0 calc(100% - 63px) / 100% 1px no-repeat; }
+.bookcase button:is(:nth-child(9n+1), :nth-child(9n+4), :nth-child(9n+8)) .name { width: calc(100% - 16px);
+  background: var(--panel, #2a1210); border: solid var(--foil); border-width: 2px 0; }
+.bookcase .name { flex: 1; display: flex; align-items: center; justify-content: center; margin-bottom: 22px;
+  writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap;
+  font-size: .9rem; letter-spacing: -.08em; word-spacing: -.75em; font-weight: 700; line-height: 1.2; }
+.bookcase .label { flex: none; width: calc(100% - 20px); max-width: 48px; padding: 3px 0; font-size: .75rem; line-height: 1.3;
+  text-align: center; color: var(--ink); background: var(--ivory); border: 1px solid rgb(0 0 0 / .35); }
 .bookcase .label b { display: block; }
 .bookcase button:hover { transform: translateY(-6px); }
-.bookcase button[aria-pressed="true"] { transform: translateY(-16px); }
+.bookcase button[aria-pressed="true"] { transform: translateY(-16px); box-shadow: 2px 0 4px rgb(0 0 0 / .55), 0 10px 10px -4px rgb(0 0 0 / .6); }
 .bookcase button[aria-pressed="true"] .label { background: #ffd34d; }
+/* 고른 책의 노란 라벨과 이어지는 형광펜 밑줄 */
+#question { width: fit-content; padding: 0 4px; margin-left: -4px; font-size: 1.4rem; font-weight: 800;
+  background: linear-gradient(transparent 62%, #ffd34d 62% 92%, transparent 92%); }
 .questions { display: flex; flex-wrap: wrap; gap: 8px; }
-.questions button { min-height: 44px; padding: 8px 14px; text-align: left; background: var(--card);
-  border: 1px solid var(--line); border-radius: 6px; }
-.questions button:hover { border-color: var(--green); }
-.questions button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.questions button { min-height: 44px; padding: 8px 14px; text-align: left; background: var(--ivory);
+  border: 2px solid var(--green); border-radius: 6px; }
+.questions button:hover { background: #dfeae4; }
+.questions button[aria-pressed="true"] { background: var(--green); color: #fff; }
 
 /* 도서관 목록 카드. 아래 구멍은 카드를 서랍에 꿰던 자리다. */
 main > .index-card { position: relative; width: calc(100% - 40px); max-width: 760px; padding: 16px 20px 48px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+  background: var(--ivory); border: 2px solid var(--green); border-radius: 6px; }
 .index-card h2 { padding-bottom: 10px; border-bottom: 2px solid #c8453b; }
 .index-card::after { content: ""; position: absolute; left: 50%; bottom: 14px; width: 18px; height: 18px; margin-left: -9px;
   background: var(--paper); border: 1px solid var(--line); border-radius: 50%; }
@@ -82,10 +108,28 @@ select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding
 .primary:disabled { color: var(--soft); background: #dde4e0; cursor: default; }
 .text { min-height: 44px; padding: 0 10px; background: none; border: 0; color: var(--go); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
-.asked { margin-bottom: 18px; font-size: .9rem; color: var(--soft); }
-.asked li { color: var(--ink); }
+/* 결과 머리: 찾는 중이거나 빌릴 수 있는 권수, 그리고 AI에게 한 질문 */
+.summary { margin-bottom: 20px; padding: 28px 24px 24px; background: var(--ivory); border: 2px solid var(--green); border-radius: 6px; }
+.summary h2 { margin: 0; font-size: clamp(1.35rem, 4vw, 1.75rem); line-height: 1.3; font-weight: 800; letter-spacing: -.03em; }
+.summary h2 b { color: var(--go); font-weight: inherit; }
+.summary h3 { margin: 24px 0 10px; font-size: 1.125rem; line-height: 1.4; font-weight: 750; color: var(--green); }
+.searching { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; }
+.searching > div:last-child { flex: 1 1 220px; }
+.searching p { margin-top: 6px; font-size: 1.06rem; color: var(--soft); }
+.searching-books { flex: none; display: flex; align-items: flex-end; gap: 3px; height: 60px; padding: 0 6px; border-bottom: 6px solid var(--oak); }
+.searching-books span { width: 18px; height: 44px; background: #d9b45f; border-radius: 2px 2px 0 0; }
+.searching-books span:nth-child(2) { height: 52px; background: #1b5549; animation-delay: .15s; }
+.searching-books span:nth-child(3) { height: 40px; background: #c8603f; animation-delay: .3s; }
+.searching-books span:nth-child(4) { height: 50px; background: #5b8fc4; animation-delay: .45s; }
+@keyframes pull { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-8px); } }
+.asked { display: grid; gap: 8px; }
+.asked a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 18px; font-size: 1.06rem; line-height: 1.45; font-weight: 600;
+  text-decoration: none; background: var(--card); border: 1px solid #d8d2c0; border-radius: 6px; }
+.asked a span:first-child { flex: none; color: var(--go); font-weight: 800; }
+.asked a span:last-child { text-decoration: underline; text-decoration-color: #93a19a; text-underline-offset: 4px; }
+.asked a:hover { border-color: var(--green); }
 .notice { padding: 10px 14px; background: #fdeeda; border-radius: 6px; }
-.loading, .note, details p { color: var(--soft); }
+.note, details p { color: var(--soft); }
 .note { margin-top: 16px; font-size: .9rem; }
 .group { margin: 24px 0 10px; font-size: 1rem; }
 
@@ -102,6 +146,7 @@ select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding
 .spine[data-class="9"] { --band: #8a5a2b; }
 .about h3 { font-size: 1.08rem; line-height: 1.4; }
 .about > p { font-size: .9rem; color: var(--soft); }
+.stars { color: #b87900; font-size: 1.05rem; letter-spacing: .05em; }
 .statuses { margin-top: 8px; display: grid; gap: 6px; font-size: .92rem; }
 .statuses li { display: flex; gap: 8px; align-items: baseline; }
 .status { flex: none; width: 74px; text-align: center; font-size: .8rem; font-weight: 700; border-radius: 3px; padding: 1px 0; }
@@ -121,4 +166,7 @@ footer { margin-top: 56px; padding-block: 20px 40px; font-size: .875rem; color: 
   .book { grid-template-columns: 54px 1fr; }
   .read { grid-column: 2; justify-self: start; }
 }
-@media (prefers-reduced-motion: no-preference) { button { transition: background-color .15s, border-color .15s, transform .15s; } }
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: background-color .15s, border-color .15s, transform .15s; }
+  .searching-books span { animation-name: pull; animation-duration: 1.4s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+}

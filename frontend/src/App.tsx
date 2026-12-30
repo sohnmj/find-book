@@ -109,24 +109,34 @@ export function App() {
 
         {situation && !picking && (
           <section aria-labelledby="result" aria-live="polite">
-            <h2 id="result">{!found ? "추천 도서"
-              : borrowable ? `어제 기준으로 ${borrowable}권을 빌릴 수 있어요`
-              : allUnknown ? "지금은 대출 상태를 확인하지 못했어요"
-              : "어제 기준으로 빌릴 수 있는 책을 찾지 못했어요"}</h2>
-            <div className="asked">
-              AI에게 실제로 한 질문
-              <ul>
+            <div className="summary">
+              {!found && !problem ? (
+                <div className="searching">
+                  <div className="searching-books" aria-hidden><span /><span /><span /><span /></div>
+                  <div>
+                    <h2 id="result">AI 추천 책을 찾고 있어요</h2>
+                    <p>도서관마다 책이 있는지 확인하고 있어요. 처음 찾을 때는 몇 초 걸려요.</p>
+                  </div>
+                </div>
+              ) : (
+                <h2 id="result">{!found ? "추천 도서"
+                  : borrowable ? <>어제 기준으로 <b>{borrowable}권</b>을 빌릴 수 있어요</>
+                  : allUnknown ? "지금은 대출 상태를 확인하지 못했어요"
+                  : "어제 기준으로 빌릴 수 있는 책을 찾지 못했어요"}</h2>
+              )}
+              <h3>AI에게 실제로 한 질문</h3>
+              <ul className="asked">
                 {asked.map((question) => (
                   <li key={question.slug}>
-                    <a href={`https://www.genrank.com/ko-kr/q/${question.slug}`} target="_blank"
-                      rel="noreferrer">“{question.text}”</a>
+                    <a href={`https://www.genrank.com/ko-kr/q/${question.slug}`} target="_blank" rel="noreferrer">
+                      <span aria-hidden>Q</span><span>{question.text}</span>
+                    </a>
                   </li>
                 ))}
               </ul>
             </div>
             {problem && <p className="notice" role="alert">{problem}{" "}
               <button type="button" className="text" onClick={() => setAttempt(attempt + 1)}>다시 시도</button></p>}
-            {!found && !problem && <p className="loading">도서관마다 책이 있는지 확인하고 있어요…</p>}
             {found && (
               <>
                 {alternatives.length > 0 && (
