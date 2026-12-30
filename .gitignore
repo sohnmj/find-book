@@ -7,3 +7,5 @@ phases/**/*-output.json
 .env
 data/cache/
 frontend/dist/
+frontend/dist-server/
+frontend/src/data.json

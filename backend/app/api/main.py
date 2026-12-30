@@ -12,7 +12,7 @@ from backend.app.clients.data4library import check_loan
 from backend.app.config import read_env
 from backend.app.libraries import store as libraries_store
 from backend.app.loans.status import loan_statuses
-from backend.app.ranking.recommend import key, recommend
+from backend.app.ranking.recommend import by_taste, key, recommend
 from backend.app.situations import SITUATIONS
 
 KST = timezone(timedelta(hours=9))
@@ -47,10 +47,18 @@ class Choice(BaseModel):
 
 @app.get("/api/situations")
 def situations(conn: Database):
+    """상황과 질문마다 추천 도서도 준다. 화면이 도서관을 고르기 전에 보여 주고 페이지를 미리 만든다."""
     texts = books_store.questions_with_books(conn)
-    found = [{"name": name, "questions": [{"slug": slug, "text": texts[slug]}
-                                          for slug in slugs if slug in texts]}
-             for name, slugs in SITUATIONS.items()]
+
+    def books(slugs, limit=None):
+        return [to_book(book)
+                for book in by_taste(books_store.books_of_questions(conn, slugs), [])[:limit]]
+
+    found = [{"slug": situation, "name": name,
+              "books": books(slugs, MAX_BOOKS_OF_MANY_QUESTIONS),
+              "questions": [{"slug": slug, "text": texts[slug], "books": books([slug])}
+                            for slug in slugs if slug in texts]}
+             for situation, (name, slugs) in SITUATIONS.items()]
     return {"week": books_store.current_week(conn),
             "situations": [situation for situation in found if situation["questions"]]}
 
@@ -81,9 +89,10 @@ def recommendations(choice: Choice, conn: Database, check: Annotated[object, Dep
                       books_store.books_of_same_category(conn, choice.questions),
                       [book.model_dump() for book in choice.read], look_up,
                       limit=MAX_BOOKS_OF_MANY_QUESTIONS if len(choice.questions) > 1 else None)
-    return {name: [to_view(book) for book in books] for name, books in found.items()}
+    return {name: [to_book(book) | {"statuses": book["statuses"]} for book in books]
+            for name, books in found.items()}
 
 
-def to_view(book):
+def to_book(book):
     return {"title": book["title"], "author": book["author"], "class_no": book["class_no"],
-            "ais": len(book["models"]), "statuses": book["statuses"]}
+            "ais": len(book["models"])}

@@ -4,10 +4,11 @@ FastAPI, PostgreSQL, React + Vite. 화면은 Render, 나머지는 오라클 서�
 
 ```
 브라우저 ── HTTPS ──> Render 정적 사이트 (화면)
+                        ├─ 빌드할 때 /api/situations를 받아 상황과 질문마다 HTML을 만든다
                         └─ /api/* Rewrite ── HTTP ──> 오라클 서버 :8100
                                                        ├─ api      FastAPI ──> 정보나루 (대출 상태)
                                                        ├─ db       PostgreSQL 17
-                                                       └─ collect  하루마다 ──> GenRank, 정보나루
+                                                       └─ collect  하루마다 ──> GenRank, 정보나루, Render 다시 빌드
 ```
 
 - 사이트: https://find-book-c5rd.onrender.com
@@ -26,6 +27,7 @@ backend/app/situations.py  # 상황과 GenRank 질문 연결
 backend/app/questions.py   # 수집할 GenRank 질문
 backend/app/schema.sql     # DB 테이블
 frontend/               # React 화면
+frontend/scripts/       # 추천 도서 받기, 페이지별 HTML과 사이트맵 만들기
 data/review.csv         # 검수 결과
 data/cache/             # 받은 답과 검색 결과. Git에 올리지 않는다
 tests/                  # 백엔드, 훅, 하네스 테스트
@@ -34,7 +36,8 @@ tests/                  # 백엔드, 훅, 하네스 테스트
 ## 데이터 흐름
 1. 추천 도서: GenRank 질문과 답변 → AI 2곳 이상이 말한 이름 → ISBN 연결 → `review.csv` 적용 → DB. 수집은 하루마다 돌지만 이번 주 답이 `data/cache/`에 있으면 GenRank를 다시 부르지 않는다
 2. 도서관: 정보나루 도서관 목록 → DB
-3. 화면 요청: 질문 + 내 도서관 → 추천 도서 → 오늘 저장된 대출 상태가 있으면 사용, 없으면 정보나루 조회 후 저장 → 정렬 → 응답
+3. 화면 만들기: 수집이 끝나면 Render 배포 훅을 부른다 → 빌드가 `/api/situations`를 `frontend/src/data.json`에 저장 → `/`, `/s/상황/`, `/q/질문/`의 HTML, `sitemap.xml`, `robots.txt`. 추천 도서를 받지 못하면 빌드가 실패하고 이전 화면이 남는다
+4. 화면 요청: 질문 + 내 도서관 → 추천 도서 → 오늘 저장된 대출 상태가 있으면 사용, 없으면 정보나루 조회 후 저장 → 정렬 → 응답
 
 읽은 책과 내 도서관은 브라우저에만 저장한다. 요청할 때만 서버로 보내고 서버는 저장하지 않는다.
 
@@ -42,7 +45,7 @@ tests/                  # 백엔드, 훅, 하네스 테스트
 
 | 요청 | 하는 일 |
 |---|---|
-| `GET /api/situations` | 측정 주, 상황과 연결된 질문. 이번 주 추천 도서가 있는 질문만 준다 |
+| `GET /api/situations` | 측정 주, 상황과 연결된 질문, 각각의 추천 도서. 이번 주 추천 도서가 있는 질문만 준다. 화면을 빌드할 때 쓴다 |
 | `GET /api/regions` | 시·도별 시·군·구 |
 | `GET /api/libraries?sido=&sigungu=` | 그 지역의 도서관 |
 | `POST /api/recommendations` | 질문(1~10개), 도서관(1~3곳), 읽은 책 → `books`(정렬된 추천 도서)와 `alternatives`(빌릴 책이 없을 때 같은 분야의 책) |
@@ -73,7 +76,7 @@ npm --prefix frontend run dev                  # 화면 (5173번)
 ## 배포
 다른 서비스가 함께 도는 서버다. 이 서비스는 `books`라는 Docker 묶음으로만 다루고 8100번 포트만 연다.
 
-서버: 저장소를 받고 `.env`에 `GENRANK_API_KEY`, `DATA4LIBRARY_API_KEY`, `POSTGRES_PASSWORD`(영문과 숫자만)를 넣은 뒤 실행한다. 수집은 켤 때와 그 뒤 하루마다 돈다.
+서버: 저장소를 받고 `.env`에 `GENRANK_API_KEY`, `DATA4LIBRARY_API_KEY`, `POSTGRES_PASSWORD`(영문과 숫자만), `RENDER_DEPLOY_HOOK`(Render의 Settings → Deploy Hook 주소. 비밀번호처럼 다룬다)을 넣은 뒤 실행한다. 수집은 켤 때와 그 뒤 하루마다 돈다.
 ```
 docker compose -f compose.server.yaml up -d --build
 docker compose -f compose.server.yaml logs collect   # 수집 결과
@@ -88,6 +91,7 @@ Render: Static Site를 만들고 아래처럼 정한다. 서버 주소는 공개
 
 ## 모듈 경계
 - 외부 API는 `clients/`에서만 호출한다. 키가 화면이나 로그에 나가지 않게 하고, 호출량을 한곳에서 세기 위해서다.
+- 화면은 `/api/situations`를 직접 부르지 않는다. 빌드할 때 받은 `data.json`을 쓴다. 이 응답의 형식을 바꾸면 서버를 먼저 배포한다.
 - `ranking/`은 외부 API와 DB를 부르지 않는다. 입력만으로 순서를 시험할 수 있어야 한다.
 - 자동 연결은 제목이 같고 저자 근거가 있을 때만 확정한다. 긴 제목은 같은 제목의 저자가 한 명뿐이면 확정한다. 나머지는 검수로 보낸다.
 - 여러 권짜리 책은 1권으로 연결한다. 만화, 어린이용 각색본, 검증 숫자가 틀린 ISBN은 판본에서 뺀다.

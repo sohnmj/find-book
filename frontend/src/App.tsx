@@ -1,19 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import { getRecommendations, getSituations, type Found, type Library, type ReadBook, type Situation } from "./api";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { getRecommendations, type Found, type Library, type ReadBook, type RecommendedBook } from "./api";
 import { BookList } from "./BookList";
 import { facts } from "./facts";
 import { LibraryPicker } from "./LibraryPicker";
+import { findPage, questionPath, situationPath, situations, week } from "./pages";
 import { useSaved } from "./saved";
 
 const isSame = (one: ReadBook, other: ReadBook) =>
   one.title === other.title && one.author === other.author;
 
-export function App() {
-  const [week, setWeek] = useState<string | null>(null);
-  const [situations, setSituations] = useState<Situation[]>([]);
-  const [failed, setFailed] = useState(false);
-  const [situation, setSituation] = useState<Situation>();
-  const [slugs, setSlugs] = useState<string[]>([]);
+export function App({ initialPath }: { initialPath: string }) {
+  const [page, setPage] = useState(() => findPage(initialPath));
+  const { situation, questions } = page;
   const [libraries, setLibraries] = useSaved<Library[]>("libraries", []);
   const [picking, setPicking] = useState(libraries.length === 0);
   const [read, setRead] = useSaved<ReadBook[]>("read", []);
@@ -23,32 +21,43 @@ export function App() {
   const next = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    getSituations()
-      .then((body) => { setWeek(body.week); setSituations(body.situations); })
-      .catch(() => setFailed(true));
+    // 공유한 주소로 바로 들어오면 책장을 지나 추천 도서가 보이게 한다.
+    if (page.situation && window.scrollY === 0) next.current?.scrollIntoView();
+    const goBack = () => setPage(findPage(location.pathname));
+    window.addEventListener("popstate", goBack);
+    return () => window.removeEventListener("popstate", goBack);
   }, []);
 
+  useEffect(() => { document.title = page.title; }, [page]);
+
   useEffect(() => {
-    if (!slugs.length || !libraries.length) return;
+    if (!questions.length || !libraries.length) return;
     let current = true;
     setFound(undefined);
     setProblem("");
-    getRecommendations(slugs, libraries.map((library) => library.code), read)
+    getRecommendations(questions.map((question) => question.slug), libraries.map((library) => library.code), read)
       .then((body) => current && setFound(body))
       .catch((error: Error) => current && setProblem(error.message === "422"
         ? "질문이나 도서관 목록이 바뀌었어요. 새로고침한 뒤 다시 골라 주세요."
         : "추천을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
     return () => { current = false; };
     // 읽은 책은 화면에서 바로 빼고, 다음에 고를 때 순서에 반영한다.
-  }, [slugs, libraries, attempt]);
+  }, [page, libraries, attempt]);
 
-  function choose(chosen: Situation) {
-    setSituation(chosen);
-    setSlugs(chosen.questions.map((question) => question.slug));
-    requestAnimationFrame(() => next.current?.scrollIntoView({ behavior: "smooth" }));
-  }
+  /** 진짜 링크라서 새 탭으로 열 수 있고 검색엔진도 따라간다. 그냥 누르면 페이지를 새로 받지 않고 바꾼다. */
+  const linkTo = (path: string, scroll = false) => ({
+    href: path,
+    "aria-current": page.path === path ? "page" as const : undefined,
+    onClick(event: MouseEvent) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (page.path !== path) history.pushState(null, "", path);
+      setPage(findPage(path));
+      if (scroll) requestAnimationFrame(() => next.current?.scrollIntoView({ behavior: "smooth" }));
+    },
+  });
 
-  const unread = (books: Found["books"]) =>
+  const unread = <T extends RecommendedBook>(books: T[]) =>
     books.filter((book) => !read.some((one) => isSame(one, book)));
   const markRead = ({ title, author, class_no }: ReadBook) =>
     setRead([...read, { title, author, class_no }]);
@@ -58,7 +67,9 @@ export function App() {
     Object.values(book.statuses).includes("대출 가능")).length;
   const allUnknown = books.length > 0 && books.every((book) =>
     Object.values(book.statuses).every((status) => status === "확인 못 함"));
-  const asked = situation?.questions.filter((question) => slugs.includes(question.slug)) ?? [];
+  // 도서관을 고르기 전이나 대출 상태를 못 받았을 때는 추천 도서만 보여 준다.
+  const onlyRecommended = picking || Boolean(problem);
+  const recommended = unread(page.books).map((book) => ({ ...book, statuses: {} }));
 
   return (
     <>
@@ -69,14 +80,13 @@ export function App() {
       <main>
         <section className="stacks" aria-labelledby="situation">
           <h2 id="situation">어떤 책을 찾으세요?</h2>
-          {failed && <p className="notice" role="alert">질문을 불러오지 못했어요. 새로고침해 주세요.</p>}
           <div className="bookcase">
             {situations.map((one) => (
-              <button type="button" key={one.name} aria-pressed={one.name === situation?.name}
-                onClick={() => choose(one)}>
+              <a key={one.slug} {...linkTo(situationPath(one), true)}
+                aria-current={one === situation ? "page" : undefined}>
                 <span className="name">{one.name}</span>
                 <span className="label">질문 <b>{one.questions.length}개</b></span>
-              </button>
+              </a>
             ))}
           </div>
         </section>
@@ -86,12 +96,9 @@ export function App() {
           <section aria-labelledby="question">
             <h2 id="question">조금 더 좁혀 볼까요?</h2>
             <div className="questions">
-              <button type="button" aria-pressed={slugs.length > 1}
-                onClick={() => setSlugs(situation.questions.map((question) => question.slug))}>전부</button>
+              <a {...linkTo(situationPath(situation))}>전부</a>
               {situation.questions.map((question) => (
-                <button type="button" key={question.slug}
-                  aria-pressed={slugs.length === 1 && slugs[0] === question.slug}
-                  onClick={() => setSlugs([question.slug])}>{question.text}</button>
+                <a key={question.slug} {...linkTo(questionPath(question))}>{question.text}</a>
               ))}
             </div>
           </section>
@@ -108,10 +115,15 @@ export function App() {
               </p>}
         </section>
 
-        {situation && !picking && (
+        {situation && (
           <section aria-labelledby="result" aria-live="polite">
             <div className="summary">
-              {!found && !problem ? (
+              {onlyRecommended ? (
+                <>
+                  <h2 id="result">AI들이 추천한 책 <b>{recommended.length}권</b></h2>
+                  {picking && <p className="fact">내 도서관을 고르면 빌릴 수 있는 책부터 보여 드려요.</p>}
+                </>
+              ) : !found ? (
                 <div className="searching">
                   <div className="searching-books" aria-hidden><span /><span /><span /><span /></div>
                   <div>
@@ -120,15 +132,14 @@ export function App() {
                   </div>
                 </div>
               ) : (
-                <h2 id="result">{!found ? "추천 도서"
-                  : borrowable ? <>어제 기준으로 <b>{borrowable}권</b>을 빌릴 수 있어요</>
+                <h2 id="result">{borrowable ? <>어제 기준으로 <b>{borrowable}권</b>을 빌릴 수 있어요</>
                   : allUnknown ? "지금은 대출 상태를 확인하지 못했어요"
                   : "어제 기준으로 빌릴 수 있는 책을 찾지 못했어요"}</h2>
               )}
-              {facts(books).map((fact) => <p className="fact" key={fact}>{fact}</p>)}
-              <h3>AI에게 실제로 한 질문</h3>
+              {!onlyRecommended && facts(books).map((fact) => <p className="fact" key={fact}>{fact}</p>)}
+              <h3>AI에게 실제로 한 질문 <small>{week} 측정 주</small></h3>
               <ul className="asked">
-                {asked.map((question) => (
+                {questions.map((question) => (
                   <li key={question.slug}>
                     <a href={`https://www.genrank.com/ko-kr/q/${question.slug}`} target="_blank" rel="noreferrer">
                       <span aria-hidden>Q</span><span>{question.text}</span>
@@ -139,7 +150,8 @@ export function App() {
             </div>
             {problem && <p className="notice" role="alert">{problem}{" "}
               <button type="button" className="text" onClick={() => setAttempt(attempt + 1)}>다시 시도</button></p>}
-            {found && (
+            {onlyRecommended && <BookList books={recommended} libraries={libraries} onRead={markRead} />}
+            {found && !onlyRecommended && (
               <>
                 {alternatives.length > 0 && (
                   <>
@@ -174,7 +186,7 @@ export function App() {
       </main>
       <footer>
         <p>출처: <a href="https://www.genrank.com" target="_blank" rel="noreferrer">GenRank.com</a>
-          {week ? ` (AI 추천, ${week} 측정 주)` : " (AI 추천)"},{" "}
+          {` (AI 추천, ${week} 측정 주)`},{" "}
           <a href="https://www.data4library.kr" target="_blank" rel="noreferrer">도서관 정보나루</a> (소장·대출 정보)</p>
         <p>상황 이름은 이 서비스가 붙였고, AI 2곳 이상이 말한 책만 보여 줍니다.
           추천한 AI 수는 이번 주 도서 질문 전체를 합쳐 셉니다.</p>

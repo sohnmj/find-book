@@ -46,10 +46,30 @@ def ask(client, questions, **more):
 def test_상황마다_이번_주_추천_도서가_있는_질문만_보여_준다(client):
     found = client.get("/api/situations").json()
 
-    assert found == {"week": "2026-12-27", "situations": [
-        {"name": "푹 빠져 읽고 싶어요", "questions": [
-            {"slug": THRILLER, "text": "몰입감 있는 스릴러 소설 추천해 줘"},
-            {"slug": JAPAN, "text": "일본 추리소설 추천해 줘"}]}]}
+    assert found["week"] == "2026-12-27"
+    [situation] = found["situations"]
+    assert (situation["slug"], situation["name"]) == ("thriller", "푹 빠져 읽고 싶어요")
+    assert [(q["slug"], q["text"]) for q in situation["questions"]] == [
+        (THRILLER, "몰입감 있는 스릴러 소설 추천해 줘"), (JAPAN, "일본 추리소설 추천해 줘")]
+
+
+def test_도서관을_고르기_전에_볼_추천_도서를_많은_AI가_추천한_순서로_준다(client):
+    [situation] = client.get("/api/situations").json()["situations"]
+
+    assert situation["questions"][0]["books"] == [
+        {"title": "종의 기원", "author": "저자", "class_no": "813.7", "ais": 5},
+        {"title": "악의", "author": "저자", "class_no": "813.7", "ais": 2}]
+    assert [b["title"] for b in situation["questions"][1]["books"]] == ["악의", "화차"]
+    assert [b["title"] for b in situation["books"]] == ["종의 기원", "악의", "화차"]
+
+
+def test_상황의_추천_도서도_앞선_15권만_준다(client, conn):
+    save_books(conn, "2026-12-27", QUESTIONS, [
+        book(f"책 {n:02}", f"i{n}", [THRILLER if n % 2 else JAPAN], ais=n) for n in range(1, 21)])
+
+    [situation] = client.get("/api/situations").json()["situations"]
+
+    assert [b["title"] for b in situation["books"]] == [f"책 {n:02}" for n in range(20, 5, -1)]
 
 
 def test_지역을_고르면_도서관이_나온다(client):
