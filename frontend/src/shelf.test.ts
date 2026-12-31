@@ -23,3 +23,9 @@ test("확인하지 못한 책은 세지 않고, 많으면 비율을 말하지 �
 test("소장한 책이 없으면 비율이 없다", () => {
   assert.equal(shelfOf([book("가", 2, "소장 안 함")]).percent, undefined);
 });
+
+test("소장한 책의 90% 이상이 대출 중이면 휴관일 수 있어 비율을 말하지 않는다", () => {
+  const shelf = (gone: number) => shelfOf(Array.from({ length: 20 }, (_, n) => book(`책${n}`, 2, n < gone ? "대출 중" : "대출 가능")));
+  assert.deepEqual([shelf(17).maybeClosed, shelf(17).percent], [false, 85]);
+  assert.deepEqual([shelf(18).maybeClosed, shelf(18).percent], [true, undefined]);
+});

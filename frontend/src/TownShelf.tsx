@@ -110,19 +110,21 @@ export function TownShelf({ comparison, week, libraries, onFirstLibrary }: {
           {sample && <p className="tag">예시</p>}
           <h2 id="town" aria-live="polite">{!done ? `${shown.library}에 책을 꽂고 있어요`
             : shelf.percent !== undefined ? <>{shown.library}, AI 추천 책의 <span className="keep"><b>{shelf.percent}%</b>가</span> 대출 중이에요</>
+            : shelf.maybeClosed ? `${shown.library}, 빌릴 수 없는 책이 유난히 많아요`
             : shelf.held.length ? "확인하지 못한 책이 많아 비율을 셀 수 없어요"
             : shelf.unknown.length ? "지금은 대출 상태를 확인하지 못했어요"
             : `${shown.library}에서는 AI 추천 책을 찾지 못했어요`}</h2>
           <p className="soft">{done
-            ? `${day} 기준, 소장한 ${shelf.held.length}권 중 ${shelf.gone.length}권이 나갔어요.`
-            : `추천 도서 ${shown.total}권 중 ${shown.books.length}권을 확인했어요. 처음 여는 책장은 30초쯤 걸려요.`}</p>
+            ? `${day} 기준, 소장한 ${shelf.held.length}권 중 ${shelf.gone.length}권${shelf.maybeClosed
+              ? "을 빌릴 수 없어요. 휴관 중일 수 있으니 가기 전에 도서관에 확인해 보세요." : "이 나갔어요."}`
+            : `추천 도서 ${shown.total}권 중 ${shown.books.length}권을 확인했어요. 처음 여는 책장은 40초쯤 걸려요.`}</p>
           <div className="town-shelf" aria-hidden>
             {shelf.held.map((book) => (
               <i key={`${book.title}/${book.author}`} className={book.status === "대출 중" ? "gone" : undefined}
                 style={{ height: 28 + Math.min(book.ais, 8) * 5 }} title={book.title} />
             ))}
           </div>
-          <p className="note">빈자리는 대출 중인 책이고, 키가 큰 책일수록 많은 AI가 추천했어요.</p>
+          <p className="note">빈자리는 {done && shelf.maybeClosed ? "빌릴 수 없는" : "대출 중인"} 책이고, 키가 큰 책일수록 많은 AI가 추천했어요.</p>
 
           {done && (
             <>
@@ -140,7 +142,7 @@ export function TownShelf({ comparison, week, libraries, onFirstLibrary }: {
               <p className="note" role="status">{sent}</p>
               <details>
                 <summary>어떤 책인가요?</summary>
-                {shelf.gone.length > 0 && <p><b>대출 중 {shelf.gone.length}권:</b> {titles(shelf.gone)}</p>}
+                {shelf.gone.length > 0 && <p><b>{shelf.maybeClosed ? "빌릴 수 없는 책" : "대출 중"} {shelf.gone.length}권:</b> {titles(shelf.gone)}</p>}
                 {shelf.here.length > 0 && <p><b>서가에 있는 책 {shelf.here.length}권:</b> {titles(shelf.here)}</p>}
                 {shelf.notHeld.length > 0 && <p><b>소장하지 않은 책 {shelf.notHeld.length}권:</b> {titles(shelf.notHeld)}</p>}
                 {shelf.unknown.length > 0 && <p><b>확인 못 한 책 {shelf.unknown.length}권:</b> {titles(shelf.unknown)}</p>}
