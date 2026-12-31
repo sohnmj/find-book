@@ -6,9 +6,10 @@ import { facts } from "./facts";
 import { dayBefore, withSample } from "./comparison";
 import { Finding } from "./Finding";
 import { LibraryPicker } from "./LibraryPicker";
-import { comparison, findPage, questionPath, situationPath, situations, week } from "./pages";
+import { comparison, findPage, questionPath, shelfPage, situationPath, situations, week } from "./pages";
 import { useSaved } from "./saved";
 import type { Picked } from "./slip";
+import { TownShelf } from "./TownShelf";
 
 const isSame = (one: ReadBook, other: ReadBook) =>
   one.title === other.title && one.author === other.author;
@@ -120,6 +121,34 @@ export function App({ initialPath }: { initialPath: string }) {
     </section>
   );
 
+  const footer = (
+    <footer>
+      <p>출처: <a href="https://www.genrank.com" target="_blank" rel="noreferrer">GenRank.com</a>
+        {` (AI 추천, ${week} 측정 주)`},{" "}
+        <a href="https://www.data4library.kr" target="_blank" rel="noreferrer">도서관 정보나루</a> (소장·대출 정보)</p>
+      <p>상황 이름은 이 서비스가 붙였고, AI 2곳 이상이 말한 책만 보여 줍니다.
+        추천한 AI 수는 이번 주 도서 질문 전체를 합쳐 셉니다.</p>
+    </footer>
+  );
+
+  if (page === shelfPage) return (
+    <>
+      <header>
+        <a className="brand" {...linkTo("/", true)}>AI가 추천한 책, 우리 동네 도서관에서</a>
+        <h1>우리 동네 AI 책장</h1>
+        <p>AI들이 추천한 책을 도서관 책장에 꽂아 보세요. 누가 빌려 간 책은 빈자리로 남아요.</p>
+      </header>
+      <main>
+        <TownShelf comparison={comparison} week={week} libraries={libraries}
+          onFirstLibrary={(library) => setLibraries([library])} />
+        <section>
+          <a className="outline" {...linkTo("/", true)}>상황별로 빌릴 책 찾기</a>
+        </section>
+      </main>
+      {footer}
+    </>
+  );
+
   return (
     <>
       <header>
@@ -149,6 +178,11 @@ export function App({ initialPath }: { initialPath: string }) {
 
         {!situation && borrowing}
         {!situation && comparison && <Finding comparison={comparison} week={week} />}
+        {!situation && (
+          <section className="to-shelf">
+            <a className="outline" {...linkTo(shelfPage.path, true)}>우리 동네 책장은 몇 자리나 비었을까?</a>
+          </section>
+        )}
         {!situation && sample && (
           <section aria-labelledby="example">
             <h2 id="example">{shown[0].name}에서 찾으면 이렇게 나와요</h2>
@@ -251,13 +285,7 @@ export function App({ initialPath }: { initialPath: string }) {
           </details>
         )}
       </main>
-      <footer>
-        <p>출처: <a href="https://www.genrank.com" target="_blank" rel="noreferrer">GenRank.com</a>
-          {` (AI 추천, ${week} 측정 주)`},{" "}
-          <a href="https://www.data4library.kr" target="_blank" rel="noreferrer">도서관 정보나루</a> (소장·대출 정보)</p>
-        <p>상황 이름은 이 서비스가 붙였고, AI 2곳 이상이 말한 책만 보여 줍니다.
-          추천한 AI 수는 이번 주 도서 질문 전체를 합쳐 셉니다.</p>
-      </footer>
+      {footer}
     </>
   );
 }

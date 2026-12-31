@@ -205,6 +205,30 @@ select { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding
 .pick { grid-column: 2 / -1; }
 .pick[aria-pressed="true"] { color: var(--ink); background: #ffeba6; border-color: var(--mark); }
 
+/* 우리 동네 AI 책장. 한 줄은 책 자리(68px)와 선반(8px)이고, 빈자리(.gone)가 대출 중인 책이다. */
+header:has(h1):has(.brand) { padding-bottom: 24px; }
+.brand + h1 { margin-top: 16px; }
+main > .to-shelf { margin-top: 24px; }
+.which { display: grid; gap: 8px; }
+.which .outline[aria-pressed="true"] { color: var(--ink); background: #ffeba6; border-color: var(--mark); }
+main > .shelf-wait, main > .notice { margin-top: 24px; }
+.town .tag { width: fit-content; padding: 0 8px; margin-bottom: 8px; font-size: var(--t2); font-weight: 700; background: var(--mark); }
+.town h2 b { color: #b03a2e; font-weight: inherit; }
+.keep { white-space: nowrap; }
+.town-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(12px, 1fr)); grid-auto-rows: 68px; gap: 8px 2px; align-items: end;
+  min-height: 84px; margin-top: 16px; padding: 0 4px 8px; border: solid var(--oak); border-width: 8px 8px 0;
+  background: linear-gradient(var(--inside) 68px, var(--oak) 68px) 0 0 / 100% 76px; }
+.town-shelf i { background: #1b5549; border-radius: 1px 1px 0 0; }
+.town-shelf i:nth-child(3n) { background: #c9a24e; }
+.town-shelf i:nth-child(4n+1) { background: #8a3b21; }
+.town-shelf i:nth-child(5n+2) { background: #1f4468; }
+.town-shelf i:nth-child(7n+4) { background: #ddd4bf; }
+.town-shelf i.gone:nth-child(n) { background: none; border: 1px dashed rgb(255 255 255 / .3); border-bottom: 0; }
+.town .note { margin: 8px 0 16px; }
+.town .note:empty { display: none; }
+.waiting + .soft { margin-top: 8px; }
+.town .primary { margin-top: 16px; }
+
 /* 빌릴 책 쪽지. 버튼(.to-slip)은 쪽지에 닿을 때까지 화면 아래에 붙어 있다가 쪽지 밑으로 들어간다. */
 main > .to-slip { position: sticky; bottom: 16px; z-index: 1; width: calc(100% - 56px); max-width: 744px; margin: 32px auto -56px; box-shadow: 0 2px 6px rgb(0 0 0 / .4); }
 main > .slip { position: relative; z-index: 2; width: calc(100% - 40px); max-width: 760px; margin-top: 0; padding: 24px 16px 16px; scroll-margin-top: 16px;
@@ -236,6 +260,8 @@ footer { margin-top: 56px; padding-block: 24px 40px; font-size: var(--t2); color
   .bookcase.lying a:nth-child(n) { flex: 1 0 auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .town-shelf i { animation: put .3s ease-out backwards; }
+  @keyframes put { from { transform: translateY(-16px); opacity: 0; } }
   button, .bookcase a, .questions a { transition: background-color .15s, border-color .15s, transform .15s; }
   .searching-books span { animation-name: pull; animation-duration: 1.4s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
 }

@@ -42,3 +42,8 @@ def exist(conn, codes):
     row = conn.execute("SELECT count(*) AS found FROM libraries WHERE code = ANY(%s)",
                        (codes,)).fetchone()
     return row["found"] == len(set(codes))
+
+
+def name_of(conn, code):
+    row = conn.execute("SELECT name FROM libraries WHERE code = %s", (code,)).fetchone()
+    return row and row["name"]

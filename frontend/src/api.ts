@@ -11,6 +11,7 @@ export type Comparison = {
   libraries: Library[];
   books: { title: string; author: string; ais: number; statuses: Record<string, Status> }[];
 };
+export type ShelfPart = { library: string; checked_on: string; total: number; books: (RecommendedBook & { status: Status })[] };
 export type Found = { books: Book[]; alternatives: Book[] };
 
 async function call<T>(path: string, options?: RequestInit): Promise<T> {
@@ -22,6 +23,8 @@ async function call<T>(path: string, options?: RequestInit): Promise<T> {
 export const getRegions = () => call<Record<string, string[]>>("/api/regions");
 export const getLibraries = (sido: string, sigungu: string) =>
   call<Library[]>(`/api/libraries?${new URLSearchParams({ sido, sigungu })}`);
+export const getShelfPart = (library: string, start: number) =>
+  call<ShelfPart>(`/api/shelves/${encodeURIComponent(library)}?start=${start}`);
 export const getRecommendations = (questions: string[], libraries: string[], read: ReadBook[]) =>
   call<Found>("/api/recommendations", {
     method: "POST",

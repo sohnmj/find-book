@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { getLibraries, getRegions, type Library } from "./api";
 
-const MAX = 3;
-
-export function LibraryPicker({ chosen, onDone }: {
+export function LibraryPicker({ chosen, max = 3, onDone }: {
   chosen: Library[];
+  max?: number;
   onDone: (libraries: Library[]) => void;
 }) {
   const [regions, setRegions] = useState<Record<string, string[]>>({});
@@ -65,7 +64,7 @@ export function LibraryPicker({ chosen, onDone }: {
             <li key={library.code}>
               <label>
                 <input type="checkbox" checked={isPicked(library)} onChange={() => toggle(library)}
-                  disabled={!isPicked(library) && picked.length >= MAX} />
+                  disabled={!isPicked(library) && picked.length >= max} />
                 {library.name}
               </label>
             </li>
@@ -84,7 +83,7 @@ export function LibraryPicker({ chosen, onDone }: {
       )}
       <button type="button" className="primary" disabled={!picked.length}
         onClick={() => onDone(picked)}>
-        {picked.length ? `${picked.length}곳으로 정하기` : `도서관을 ${MAX}곳까지 고르세요`}
+        {picked.length ? `${picked.length}곳으로 정하기` : max > 1 ? `도서관을 ${max}곳까지 고르세요` : "도서관을 고르세요"}
       </button>
     </div>
   );

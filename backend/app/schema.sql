@@ -36,6 +36,12 @@ CREATE TABLE IF NOT EXISTS comparisons (
     body       jsonb NOT NULL
 );
 
+-- 오늘 AI 책장을 연 도서관. 하루에 새로 여는 수를 제한한다
+CREATE TABLE IF NOT EXISTS shelves (
+    library_code text PRIMARY KEY,
+    opened_on    date NOT NULL
+);
+
 -- 이번 주에 답을 받은 GenRank 질문
 CREATE TABLE IF NOT EXISTS questions (
     slug     text PRIMARY KEY,

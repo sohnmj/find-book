@@ -20,7 +20,7 @@ for (const page of pages) {
     `<meta property="og:title" content="${escape(page.title)}" />`,
     `<meta property="og:description" content="${escape(page.description)}" />`,
     `<meta property="og:url" content="${SITE}${page.path}" />`,
-    `<meta property="og:image" content="${SITE}/og/${page.situation?.slug ?? "home"}.png" />`,
+    `<meta property="og:image" content="${SITE}/og/${page.image}.png" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,

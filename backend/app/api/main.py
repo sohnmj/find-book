@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from functools import partial
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from backend.app import db
@@ -12,12 +12,15 @@ from backend.app.clients.data4library import check_loan
 from backend.app.config import read_env
 from backend.app.libraries import store as libraries_store
 from backend.app.loans.comparison import latest
+from backend.app.loans.shelf import open_shelf, shelf_books
 from backend.app.loans.status import loan_statuses
 from backend.app.ranking.recommend import by_taste, key, recommend
 from backend.app.situations import SITUATIONS
 
 KST = timezone(timedelta(hours=9))
 MAX_BOOKS_OF_MANY_QUESTIONS = 15  # 모두 조회하면 정보나루 호출 한도를 빨리 쓴다
+SHELF_PART = 20  # 화면이 책을 차례로 꽂도록 나눠 준다
+MAX_SHELVES_A_DAY = 30  # 한 곳에 500번쯤 부른다. 추천 조회가 쓸 한도를 남긴다
 
 app = FastAPI()
 
@@ -92,6 +95,22 @@ def recommendations(choice: Choice, conn: Database, check: Annotated[object, Dep
                       limit=MAX_BOOKS_OF_MANY_QUESTIONS if len(choice.questions) > 1 else None)
     return {name: [to_book(book) | {"statuses": book["statuses"]} for book in books]
             for name, books in found.items()}
+
+
+@app.get("/api/shelves/{library}")
+def shelf(library: str, conn: Database, check: Annotated[object, Depends(loan_checker)],
+          start: Annotated[int, Query(ge=0)] = 0):
+    name = libraries_store.name_of(conn, library)
+    if name is None:
+        raise HTTPException(422, "없는 도서관입니다.")
+    today = datetime.now(KST).date()
+    if not open_shelf(conn, library, today, MAX_SHELVES_A_DAY):
+        raise HTTPException(429, "오늘 새로 열 수 있는 책장이 다 찼습니다.")
+    books = shelf_books(conn)
+    part = books[start:start + SHELF_PART]
+    statuses = loan_statuses(conn, {key(book): book["isbns"] for book in part}, [library], today, check)
+    return {"library": name, "checked_on": today, "total": len(books),
+            "books": [to_book(book) | {"status": statuses[key(book)][library]} for book in part]}
 
 
 def to_book(book):
