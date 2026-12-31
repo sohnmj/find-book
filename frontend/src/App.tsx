@@ -1,36 +1,44 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { getRecommendations, type Found, type Library, type ReadBook, type RecommendedBook } from "./api";
+import { getRecommendations, type Book, type Found, type Library, type ReadBook, type RecommendedBook } from "./api";
 import { BookList } from "./BookList";
+import { BorrowSlip } from "./BorrowSlip";
 import { facts } from "./facts";
 import { dayBefore, withSample } from "./comparison";
 import { Finding } from "./Finding";
 import { LibraryPicker } from "./LibraryPicker";
 import { comparison, findPage, questionPath, situationPath, situations, week } from "./pages";
 import { useSaved } from "./saved";
+import type { Picked } from "./slip";
 
 const isSame = (one: ReadBook, other: ReadBook) =>
   one.title === other.title && one.author === other.author;
+
+const genrank = (question: { slug: string }) => `https://www.genrank.com/ko-kr/q/${question.slug}`;
 
 export function App({ initialPath }: { initialPath: string }) {
   const [page, setPage] = useState(() => findPage(initialPath));
   const { situation, questions } = page;
   const [libraries, setLibraries] = useSaved<Library[]>("libraries", []);
-  const [picking, setPicking] = useState(libraries.length === 0);
+  const [picking, setPicking] = useState(false);
   const [read, setRead] = useSaved<ReadBook[]>("read", []);
+  const [picked, setPicked] = useSaved<Picked[]>("picked", []);
   const [found, setFound] = useState<Found>();
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const next = useRef<HTMLDivElement>(null);
+  const bookcase = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // 공유한 주소로 바로 들어오면 책장을 지나 추천 도서가 보이게 한다.
-    if (page.situation && window.scrollY === 0) next.current?.scrollIntoView();
     const goBack = () => setPage(findPage(location.pathname));
     window.addEventListener("popstate", goBack);
     return () => window.removeEventListener("popstate", goBack);
   }, []);
 
-  useEffect(() => { document.title = page.title; }, [page]);
+  useEffect(() => {
+    document.title = page.title;
+    // 눕힌 책이 한 줄을 넘칠 때 고른 책이 보이게 한다.
+    const chosen = bookcase.current?.querySelector<HTMLElement>("[aria-current]");
+    if (chosen) bookcase.current!.scrollLeft = chosen.offsetLeft - 20;
+  }, [page]);
 
   useEffect(() => {
     if (!questions.length || !libraries.length) return;
@@ -47,7 +55,7 @@ export function App({ initialPath }: { initialPath: string }) {
   }, [page, libraries, attempt]);
 
   /** 진짜 링크라서 새 탭으로 열 수 있고 검색엔진도 따라간다. 그냥 누르면 페이지를 새로 받지 않고 바꾼다. */
-  const linkTo = (path: string, scroll = false) => ({
+  const linkTo = (path: string, toTop = false) => ({
     href: path,
     "aria-current": page.path === path ? "page" as const : undefined,
     onClick(event: MouseEvent) {
@@ -55,14 +63,23 @@ export function App({ initialPath }: { initialPath: string }) {
       event.preventDefault();
       if (page.path !== path) history.pushState(null, "", path);
       setPage(findPage(path));
-      if (scroll) requestAnimationFrame(() => next.current?.scrollIntoView({ behavior: "smooth" }));
+      if (toTop) requestAnimationFrame(() => window.scrollTo(0, 0));
     },
   });
 
   const unread = <T extends RecommendedBook>(books: T[]) =>
     books.filter((book) => !read.some((one) => isSame(one, book)));
-  const markRead = ({ title, author, class_no }: ReadBook) =>
+  const unpick = (book: ReadBook) => setPicked(picked.filter((one) => !isSame(one, book)));
+  const markRead = ({ title, author, class_no }: ReadBook) => {
     setRead([...read, { title, author, class_no }]);
+    unpick({ title, author, class_no });
+  };
+  const isPicked = (book: ReadBook) => picked.some((one) => isSame(one, book));
+  const togglePick = (book: Book) => isPicked(book) ? unpick(book) : setPicked([...picked, {
+    title: book.title, author: book.author, class_no: book.class_no,
+    day: dayBefore(new Date().toLocaleDateString("sv-SE")),
+    libraries: libraries.filter((library) => book.statuses[library.code] === "대출 가능"),
+  }]);
   const books = unread(found?.books ?? []);
   const alternatives = unread(found?.alternatives ?? []);
   const borrowable = books.filter((book) =>
@@ -70,23 +87,55 @@ export function App({ initialPath }: { initialPath: string }) {
   const allUnknown = books.length > 0 && books.every((book) =>
     Object.values(book.statuses).every((status) => status === "확인 못 함"));
   // 도서관을 고르기 전에는 큰 도서관의 결과를 예시로, 대출 상태를 못 받았을 때는 추천 도서만 보여 준다.
-  const onlyRecommended = picking || Boolean(problem);
-  const sample = picking && comparison ? comparison : undefined;
+  const onlyRecommended = !libraries.length || Boolean(problem);
+  const sample = !libraries.length && comparison ? comparison : undefined;
   const withoutStatus = (books: RecommendedBook[]) => books.map((book) => ({ ...book, statuses: {} }));
   const recommended = sample ? withSample(unread(page.books), sample) : withoutStatus(unread(page.books));
+  const sampleBorrowable = recommended.filter((book) => Object.values(book.statuses).includes("대출 가능")).length;
   const shown = sample ? sample.libraries.slice(0, 1) : libraries;
   const example = situations.find((one) => one.slug === "thriller") ?? situations[0];
+  const toExample = linkTo(situationPath(example), true);
+
+  const borrowing = picked.length > 0 && (
+    <>
+      <a className="primary to-slip" href="#slip">빌릴 책 {picked.length}권 보기</a>
+      <BorrowSlip picked={picked} onRemove={unpick} />
+    </>
+  );
+  const libraryCard = (
+    <section className="index-card" aria-labelledby="library">
+      <div className="card-head">
+        <h2 id="library">내 도서관</h2>
+        {(picking || libraries.length > 0) && (
+          <button type="button" className="text" aria-expanded={picking}
+            onClick={() => setPicking(!picking)}>{picking ? "닫기" : "바꾸기"}</button>
+        )}
+      </div>
+      {picking
+        ? <LibraryPicker chosen={libraries}
+            onDone={(chosen) => { setLibraries(chosen); setPicking(false); }} />
+        : libraries.length > 0
+          ? <p>{libraries.map((library) => library.name).join(", ")}</p>
+          : <button type="button" className="primary" onClick={() => setPicking(true)}>내 도서관 고르기</button>}
+    </section>
+  );
 
   return (
     <>
       <header>
-        <h1>AI가 추천한 책,<br />우리 동네 도서관에서 빌리기</h1>
-        <p>이번 주말 도서관에서 뭘 빌릴지 고민이라면, AI들이 추천한 책 중 내 도서관에서 빌릴 수 있는 책을 가기 전에 찾아보세요.</p>
+        {situation ? (
+          <a className="brand" {...linkTo("/", true)}>AI가 추천한 책, 우리 동네 도서관에서</a>
+        ) : (
+          <>
+            <h1>AI가 추천한 책,<br />우리 동네 도서관에서 빌리기</h1>
+            <p>이번 주말 도서관에서 뭘 빌릴지 고민이라면, AI들이 추천한 책 중 내 도서관에서 빌릴 수 있는 책을 가기 전에 찾아보세요.</p>
+          </>
+        )}
       </header>
       <main>
-        <section className="stacks" aria-labelledby="situation">
-          <h2 id="situation">어떤 책을 찾으세요?</h2>
-          <div className="bookcase">
+        <section className="stacks" aria-label="어떤 책을 찾으세요?">
+          {!situation && <h2>어떤 책을 찾으세요?</h2>}
+          <div className={situation ? "bookcase lying" : "bookcase"} ref={bookcase}>
             {situations.map((one) => (
               <a key={one.slug} {...linkTo(situationPath(one), true)}
                 aria-current={one === situation ? "page" : undefined}>
@@ -95,56 +144,59 @@ export function App({ initialPath }: { initialPath: string }) {
               </a>
             ))}
           </div>
+          {situation && <h1>{situation.name}</h1>}
         </section>
 
-        <div ref={next} />
+        {!situation && borrowing}
         {!situation && comparison && <Finding comparison={comparison} week={week} />}
         {!situation && sample && (
           <section aria-labelledby="example">
             <h2 id="example">{shown[0].name}에서 찾으면 이렇게 나와요</h2>
-            <p className="example-of">“{example.name}”를 골랐을 때, {dayBefore(sample.checked_on)} 기준 결과예요.
+            <p className="soft">“{example.name}”를 골랐을 때, {dayBefore(sample.checked_on)} 기준 결과예요.
               AI에게 한 질문은{" "}
               {example.questions.map((question, n) => (
                 <span key={question.slug}>{n > 0 && ", "}
-                  <a href={`https://www.genrank.com/ko-kr/q/${question.slug}`} target="_blank" rel="noreferrer">{question.text}</a>
+                  <a href={genrank(question)} target="_blank" rel="noreferrer">{question.text}</a>
                 </span>
               ))} ({week} 측정 주)</p>
-            <BookList books={withSample(example.books, sample).slice(0, 5)} libraries={shown} />
-            <a className="primary" {...linkTo(situationPath(example), true)}>내 도서관에서 찾아보기</a>
-          </section>
-        )}
-        {situation && situation.questions.length > 1 && (
-          <section aria-labelledby="question">
-            <h2 id="question">조금 더 좁혀 볼까요?</h2>
-            <div className="questions">
-              <a {...linkTo(situationPath(situation))}>전부</a>
-              {situation.questions.map((question) => (
-                <a key={question.slug} {...linkTo(questionPath(question))}>{question.text}</a>
-              ))}
-            </div>
+            <BookList books={withSample(example.books, sample).slice(0, 3)} libraries={shown} />
+            <a className="primary" {...toExample}
+              onClick={(event) => { setPicking(true); toExample.onClick(event); }}>내 도서관에서 찾아보기</a>
           </section>
         )}
 
-        <section className="index-card" aria-labelledby="library">
-          <h2 id="library">내 도서관</h2>
-          {picking
-            ? <LibraryPicker chosen={libraries}
-                onDone={(chosen) => { setLibraries(chosen); setPicking(false); }} />
-            : <p className="my-libraries">
-                {libraries.map((library) => library.name).join(", ")}
-                <button type="button" className="text" onClick={() => setPicking(true)}>바꾸기</button>
-              </p>}
-        </section>
+        {libraryCard}
+
+        {situation && (
+          <section aria-labelledby="question">
+            <h2 id="question" className="small">AI에게 실제로 한 질문 <small>{week} 측정 주</small></h2>
+            <ul className="questions">
+              {situation.questions.length > 1 && (
+                <li><a {...linkTo(situationPath(situation))}>{situation.questions.length}개 질문 모두</a></li>
+              )}
+              {situation.questions.map((question) => (
+                <li key={question.slug}>
+                  <a {...linkTo(questionPath(question))}
+                    aria-current={questions.length === 1 && questions[0] === question ? "page" : undefined}>{question.text}</a>
+                  <a className="source" href={genrank(question)} target="_blank" rel="noreferrer"
+                    aria-label={`${question.text} GenRank 원문`}>GenRank</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {situation && (
           <section aria-labelledby="result" aria-live="polite">
             <div className="summary">
               {onlyRecommended ? (
                 <>
-                  <h2 id="result">AI들이 추천한 책 <b>{recommended.length}권</b></h2>
-                  {sample && <p className="fact">예를 들어 {shown[0].name}에서는 {dayBefore(sample.checked_on)} 기준으로{" "}
-                    <b>{recommended.filter((book) => Object.values(book.statuses).includes("대출 가능")).length}권</b>을 빌릴 수 있어요.</p>}
-                  {picking && <p className="fact">내 도서관을 고르면 거기서 빌릴 수 있는 책부터 보여 드려요.</p>}
+                  <h2 id="result">{sampleBorrowable
+                    ? <>AI들이 추천한 {recommended.length}권 중 <b>{sampleBorrowable}권</b>을 빌릴 수 있었어요</>
+                    : <>AI들이 추천한 책 <b>{recommended.length}권</b></>}</h2>
+                  {sample
+                    ? <p>{shown[0].name}의 {dayBefore(sample.checked_on)} 상태를 예시로 보여 드려요. 내 도서관을 고르면 거기서 빌릴 수 있는 책부터 나와요.</p>
+                    : !problem && <p>내 도서관을 고르면 거기서 빌릴 수 있는 책부터 나와요.</p>}
                 </>
               ) : !found ? (
                 <div className="searching">
@@ -159,17 +211,7 @@ export function App({ initialPath }: { initialPath: string }) {
                   : allUnknown ? "지금은 대출 상태를 확인하지 못했어요"
                   : "어제 기준으로 빌릴 수 있는 책을 찾지 못했어요"}</h2>
               )}
-              {!onlyRecommended && facts(books).map((fact) => <p className="fact" key={fact}>{fact}</p>)}
-              <h3>AI에게 실제로 한 질문 <small>{week} 측정 주</small></h3>
-              <ul className="asked">
-                {questions.map((question) => (
-                  <li key={question.slug}>
-                    <a href={`https://www.genrank.com/ko-kr/q/${question.slug}`} target="_blank" rel="noreferrer">
-                      <span aria-hidden>Q</span><span>{question.text}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              {!onlyRecommended && facts(books).map((fact) => <p key={fact}>{fact}</p>)}
             </div>
             {problem && <p className="notice" role="alert">{problem}{" "}
               <button type="button" className="text" onClick={() => setAttempt(attempt + 1)}>다시 시도</button></p>}
@@ -179,17 +221,19 @@ export function App({ initialPath }: { initialPath: string }) {
                 {alternatives.length > 0 && (
                   <>
                     <h3 className="group">대신 같은 분야에서 빌릴 수 있는 책</h3>
-                    <BookList books={alternatives} libraries={libraries} onRead={markRead} />
+                    <BookList books={alternatives} libraries={libraries} onRead={markRead} isPicked={isPicked} onPick={togglePick} />
                     <h3 className="group">고른 질문의 추천 도서</h3>
                   </>
                 )}
-                <BookList books={books} libraries={libraries} onRead={markRead} />
+                <BookList books={books} libraries={libraries} onRead={markRead} isPicked={isPicked} onPick={togglePick} />
                 <p className="note">대출 상태는 어제 기준이고, 많이 빌리는 판본 3개까지만 확인했어요.
                   가기 전에 도서관 홈페이지에서 한 번 더 확인하세요.</p>
               </>
             )}
           </section>
         )}
+
+        {situation && borrowing}
 
         {read.length > 0 && (
           <details>

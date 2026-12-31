@@ -1,7 +1,7 @@
 export type RecommendedBook = { title: string; author: string; class_no: string; ais: number };
 export type Question = { slug: string; text: string; books: RecommendedBook[] };
 export type Situation = { slug: string; name: string; books: RecommendedBook[]; questions: Question[] };
-export type Library = { code: string; name: string; homepage: string };
+export type Library = { code: string; name: string; homepage: string; address?: string };
 export type ReadBook = { title: string; author: string; class_no: string };
 export type Status = "대출 가능" | "대출 중" | "소장 안 함" | "확인 못 함";
 export type Book = ReadBook & { ais: number; statuses: Record<string, Status> };

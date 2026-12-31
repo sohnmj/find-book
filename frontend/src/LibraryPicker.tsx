@@ -35,10 +35,10 @@ export function LibraryPicker({ chosen, onDone }: {
   }
 
   const isPicked = (library: Library) => picked.some((one) => one.code === library.code);
-  function toggle({ code, name, homepage }: Library) {
+  function toggle({ code, name, homepage, address }: Library) {
     setPicked(picked.some((one) => one.code === code)
       ? picked.filter((one) => one.code !== code)
-      : [...picked, { code, name, homepage }]);
+      : [...picked, { code, name, homepage, address }]);
   }
 
   return (
