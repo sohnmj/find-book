@@ -19,8 +19,8 @@ export function TownShelf({ comparison, week, libraries, onFirstLibrary }: {
   const [attempt, setAttempt] = useState(0);
   const [sent, setSent] = useState("");
 
-  // 공유받은 주소에는 도서관이 적혀 있다.
-  useEffect(() => setCode(new URLSearchParams(location.search).get("library") ?? ""), []);
+  // 공유받은 주소에는 도서관이 적혀 있다. 없으면 저장해 둔 내 도서관을 연다.
+  useEffect(() => setCode(new URLSearchParams(location.search).get("library") ?? libraries[0]?.code ?? ""), []);
 
   useEffect(() => {
     if (!code) return;
