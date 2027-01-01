@@ -46,7 +46,7 @@ export const pages: Page[] = [home, shelfPage, ...situations.flatMap((situation)
     description: describe(situation.books),
   },
   ...situation.questions.map((question) => ({
-    path: questionPath(question), image: situation.slug, situation, questions: [question], books: question.books,
+    path: questionPath(question), image: question.slug, situation, questions: [question], books: question.books,
     title: `“${question.text}” AI들이 추천한 책 ${question.books.length}권`,
     description: describe(question.books),
   })),

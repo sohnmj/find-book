@@ -202,6 +202,13 @@ select { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding
 .read { min-height: 40px; padding: 0 8px; font-size: var(--t2); background: none; border: 1px solid var(--line); border-radius: 6px; white-space: nowrap; }
 .read:hover { border-color: var(--green); }
 
+.waiting-books ul { margin-top: 8px; border-top: 2px solid var(--green); }
+.waiting-books li { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.waiting-books .title { flex: 1; font-weight: 700; }
+.waiting-books small { display: block; font-size: var(--t2); font-weight: 400; color: var(--soft); }
+.waiting-books button { flex: none; }
+.index-card + .note { max-width: 800px; }
+.all-questions h3 { margin-top: 24px; }
 .pick { grid-column: 2 / -1; }
 .pick[aria-pressed="true"] { color: var(--ink); background: #ffeba6; border-color: var(--mark); }
 

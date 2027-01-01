@@ -21,6 +21,10 @@ AI들이 추천한 책 중에서 **내가 다니는 도서관에서 빌릴 수 �
 
 <img src="docs/screens/shelf.png" width="260" alt="마포중앙도서관이 소장한 AI 추천 책을 꽂은 책장. 대출 중인 책은 빈자리로 보인다">
 
+**다시 올 때**는 기다리던 책부터 봅니다. 대출 중인 책에서 "돌아오면 볼래요"를 눌러 두면, 다음에 홈을 열 때 돌아왔는지 먼저 알려 줍니다.
+
+<img src="docs/screens/waiting.png" width="200" alt="기다리던 책 중 돌아온 책과 아직 대출 중인 책을 책장 바로 아래에서 알려 주는 홈 화면">
+
 자세한 기준은 [docs/DESIGN.md](docs/DESIGN.md)에 있습니다.
 
 ## 할 수 있는 일
@@ -30,10 +34,31 @@ AI들이 추천한 책 중에서 **내가 다니는 도서관에서 빌릴 수 �
 - "빌리러 가기"를 누른 책을 도서관별 쪽지로 모아, 길 찾기와 도서관 홈페이지로 이어 주고 휴대폰으로 보낼 수 있습니다.
 - 큰 도서관 3곳에서 추천 도서가 얼마나 대출 중인지 견준 "이번 주 발견"을 근거와 함께 보여 줍니다.
 - **우리 동네 AI 책장:** 도서관 한 곳을 고르면 AI들이 추천한 책이 책장에 꽂히고, 대출 중인 책은 빈자리로 남습니다. 완성된 책장은 그림으로 공유합니다. ([예시 보기](https://find-book-c5rd.onrender.com/shelf/))
-- 상황과 질문마다 주소가 따로 있어 그대로 공유할 수 있습니다.
+- 대출 중인 책을 담아 두면 다음에 왔을 때 돌아왔는지 첫 화면에서 알려 줍니다.
+- 상황 9개와 질문 23개마다 주소가 따로 있어 그대로 공유할 수 있습니다.
 - 빌릴 수 있는 책이 없으면 같은 분야의 다른 추천 도서를 찾아 줍니다.
 
 로그인은 없습니다. 고른 도서관, 읽은 책, 빌릴 책은 브라우저에만 저장합니다.
+
+## 페이지 주소
+빌드할 때 페이지마다 HTML을 따로 만듭니다([pages.ts](frontend/src/pages.ts), [prerender.mjs](frontend/scripts/prerender.mjs)). 추천 도서가 첫 HTML에 들어 있고, 제목, 설명(meta description), 공유 그림(og:image)이 페이지마다 다릅니다. 전체 목록은 [sitemap.xml](https://find-book-c5rd.onrender.com/sitemap.xml)에 있습니다.
+
+| 페이지 | 주소 예시 | 공유 그림 |
+|---|---|---|
+| 상황 | [/s/thriller/](https://find-book-c5rd.onrender.com/s/thriller/) "푹 빠져 읽고 싶어요" | [thriller.png](frontend/public/og/thriller.png) |
+| 질문 | [/q/books-thriller-best-general-2/](https://find-book-c5rd.onrender.com/q/books-thriller-best-general-2/) "일본 추리소설 추천해 줘" | [books-thriller-best-general-2.png](frontend/public/og/books-thriller-best-general-2.png) |
+| 우리 동네 AI 책장 | [/shelf/](https://find-book-c5rd.onrender.com/shelf/) | [shelf.png](frontend/public/og/shelf.png) |
+
+## 기다림, 빈 결과, 오류
+
+| 상황 | 화면에서 알려 주는 것 |
+|---|---|
+| 대출 상태를 조회하는 중 | 움직이는 책 그림과 "AI 추천 책을 찾고 있어요", 처음에는 몇 초 걸린다는 안내 |
+| 빌릴 수 있는 책이 없음 | "어제 기준으로 빌릴 수 있는 책을 찾지 못했어요"와 같은 분야에서 빌릴 수 있는 다른 책 |
+| 일부 도서관을 조회하지 못함 | 그 도서관만 "확인 못 함". "소장 안 함"과 구분합니다 |
+| 추천 API 오류 | 이유와 "다시 시도" 버튼. 추천 도서 목록은 그대로 보여 줍니다 |
+| AI 책장을 채우는 중 | 추천 도서 중 몇 권을 확인했는지와 예상 시간 |
+| 휴관일 수 있는 도서관 | 비율 대신 도서관에 확인하라는 안내 |
 
 ## 쓴 데이터
 
@@ -44,7 +69,7 @@ AI들이 추천한 책 중에서 **내가 다니는 도서관에서 빌릴 수 �
 | | `/api/libSrch` | 전국 도서관 목록 |
 | | `/api/bookExist` | 도서관별 소장과 대출 가능 여부. 큰 도서관 3곳은 하루 한 번 미리 조회. AI 책장은 하루에 새로 여는 도서관을 30곳으로 제한 |
 
-GenRank 답변은 저장해 두고 쓰며, 매주 새 측정이 나오면 다시 받아 페이지를 새로 만듭니다. 화면을 열 때는 GenRank를 부르지 않습니다.
+GenRank 답변은 저장해 두고 쓰며, 매주 새 측정이 나오면 다시 받아 페이지를 새로 만듭니다. 서버가 하루 한 번 확인하고([compose.server.yaml](compose.server.yaml)), 이번 주 답이 없을 때만 GenRank를 부릅니다([collect_books.py](backend/app/jobs/collect_books.py)의 `this_week_results`). 화면을 열 때는 GenRank를 부르지 않습니다.
 
 ## 만드는 과정
 1. GenRank 답변에서 AI 2곳 이상이 말한 이름을 모읍니다.

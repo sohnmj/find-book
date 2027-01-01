@@ -1,5 +1,5 @@
 // 상황과 질문마다 내용이 들어 있는 HTML을 만든다. vite build 두 번(화면, src/server.tsx) 뒤에 실행한다.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { pages, render, SITE } from "../dist-server/server.js";
 
 const template = readFileSync("dist/index.html", "utf8");
@@ -11,6 +11,8 @@ function fill(html, mark, value) {
 }
 
 for (const page of pages) {
+  // 새 질문의 공유 그림을 아직 안 그렸으면 상황 그림을 쓴다.
+  const image = existsSync(`dist/og/${page.image}.png`) ? page.image : page.situation.slug;
   const head = [
     `<title>${escape(page.title)}</title>`,
     `<meta name="description" content="${escape(page.description)}" />`,
@@ -20,7 +22,7 @@ for (const page of pages) {
     `<meta property="og:title" content="${escape(page.title)}" />`,
     `<meta property="og:description" content="${escape(page.description)}" />`,
     `<meta property="og:url" content="${SITE}${page.path}" />`,
-    `<meta property="og:image" content="${SITE}/og/${page.image}.png" />`,
+    `<meta property="og:image" content="${SITE}/og/${image}.png" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,

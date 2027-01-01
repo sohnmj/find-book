@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { getRecommendations, type Book, type Found, type Library, type ReadBook, type RecommendedBook } from "./api";
+import { getRecommendations, type Book, type Found, type Library, type Question, type ReadBook, type RecommendedBook } from "./api";
 import { BookList } from "./BookList";
 import { BorrowSlip } from "./BorrowSlip";
 import { facts } from "./facts";
@@ -10,9 +10,8 @@ import { comparison, findPage, questionPath, shelfPage, situationPath, situation
 import { useSaved } from "./saved";
 import type { Picked } from "./slip";
 import { TownShelf } from "./TownShelf";
-
-const isSame = (one: ReadBook, other: ReadBook) =>
-  one.title === other.title && one.author === other.author;
+import { isSame } from "./waiting";
+import { WaitingBooks } from "./WaitingBooks";
 
 const genrank = (question: { slug: string }) => `https://www.genrank.com/ko-kr/q/${question.slug}`;
 
@@ -23,6 +22,7 @@ export function App({ initialPath }: { initialPath: string }) {
   const [picking, setPicking] = useState(false);
   const [read, setRead] = useSaved<ReadBook[]>("read", []);
   const [picked, setPicked] = useSaved<Picked[]>("picked", []);
+  const [waiting, setWaiting] = useSaved<ReadBook[]>("waiting", []);
   const [found, setFound] = useState<Found>();
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -71,9 +71,14 @@ export function App({ initialPath }: { initialPath: string }) {
   const unread = <T extends RecommendedBook>(books: T[]) =>
     books.filter((book) => !read.some((one) => isSame(one, book)));
   const unpick = (book: ReadBook) => setPicked(picked.filter((one) => !isSame(one, book)));
+  const stopWaiting = (book: ReadBook) => setWaiting(waiting.filter((one) => !isSame(one, book)));
+  const isWaiting = (book: ReadBook) => waiting.some((one) => isSame(one, book));
+  const toggleWait = ({ title, author, class_no }: Book) => isWaiting({ title, author, class_no })
+    ? stopWaiting({ title, author, class_no }) : setWaiting([...waiting, { title, author, class_no }]);
   const markRead = ({ title, author, class_no }: ReadBook) => {
     setRead([...read, { title, author, class_no }]);
     unpick({ title, author, class_no });
+    stopWaiting({ title, author, class_no });
   };
   const isPicked = (book: ReadBook) => picked.some((one) => isSame(one, book));
   const togglePick = (book: Book) => isPicked(book) ? unpick(book) : setPicked([...picked, {
@@ -102,6 +107,14 @@ export function App({ initialPath }: { initialPath: string }) {
       <a className="primary to-slip" href="#slip">빌릴 책 {picked.length}권 보기</a>
       <BorrowSlip picked={picked} onRemove={unpick} />
     </>
+  );
+  const questionItem = (question: Question) => (
+    <li key={question.slug}>
+      <a {...linkTo(questionPath(question), !situation)}
+        aria-current={questions.length === 1 && questions[0] === question ? "page" : undefined}>{question.text}</a>
+      <a className="source" href={genrank(question)} target="_blank" rel="noreferrer"
+        aria-label={`${question.text} GenRank 원문`}>GenRank</a>
+    </li>
   );
   const libraryCard = (
     <section className="index-card" aria-labelledby="library">
@@ -157,7 +170,7 @@ export function App({ initialPath }: { initialPath: string }) {
         ) : (
           <>
             <h1>AI가 추천한 책,<br />우리 동네 도서관에서 빌리기</h1>
-            <p>이번 주말 도서관에서 뭘 빌릴지 고민이라면, AI들이 추천한 책 중 내 도서관에서 빌릴 수 있는 책을 가기 전에 찾아보세요.</p>
+            <p>이번 주말 뭘 빌릴까요? AI들이 추천한 책 중 내 도서관에서 빌릴 수 있는 책을 찾아 드려요.</p>
           </>
         )}
       </header>
@@ -176,6 +189,10 @@ export function App({ initialPath }: { initialPath: string }) {
           {situation && <h1>{situation.name}</h1>}
         </section>
 
+        {!situation && waiting.length > 0 && libraries.length > 0 && (
+          <WaitingBooks waiting={waiting} libraries={libraries} questions={situations.flatMap((one) => one.questions)}
+            onRemove={stopWaiting} onPick={(book) => { togglePick(book); stopWaiting(book); }} />
+        )}
         {!situation && borrowing}
         {!situation && comparison && <Finding comparison={comparison} week={week} />}
         {!situation && (
@@ -200,6 +217,22 @@ export function App({ initialPath }: { initialPath: string }) {
         )}
 
         {libraryCard}
+        {!situation && waiting.length === 0 && (
+          <p className="note">읽고 싶은 책이 대출 중이면 “돌아오면 볼래요”를 눌러 두세요. 다음에 올 때 돌아왔는지 여기서 먼저 알려 드려요.</p>
+        )}
+
+        {!situation && (
+          <details className="all-questions">
+            <summary>AI에게 실제로 한 질문 {situations.reduce((sum, one) => sum + one.questions.length, 0)}개 모두 보기</summary>
+            <p>질문마다 추천 도서 페이지가 따로 있어요. ({week} 측정 주)</p>
+            {situations.map((one) => (
+              <div key={one.slug}>
+                <h3>{one.name}</h3>
+                <ul className="questions">{one.questions.map(questionItem)}</ul>
+              </div>
+            ))}
+          </details>
+        )}
 
         {situation && (
           <section aria-labelledby="question">
@@ -208,14 +241,7 @@ export function App({ initialPath }: { initialPath: string }) {
               {situation.questions.length > 1 && (
                 <li><a {...linkTo(situationPath(situation))}>{situation.questions.length}개 질문 모두</a></li>
               )}
-              {situation.questions.map((question) => (
-                <li key={question.slug}>
-                  <a {...linkTo(questionPath(question))}
-                    aria-current={questions.length === 1 && questions[0] === question ? "page" : undefined}>{question.text}</a>
-                  <a className="source" href={genrank(question)} target="_blank" rel="noreferrer"
-                    aria-label={`${question.text} GenRank 원문`}>GenRank</a>
-                </li>
-              ))}
+              {situation.questions.map(questionItem)}
             </ul>
           </section>
         )}
@@ -255,11 +281,11 @@ export function App({ initialPath }: { initialPath: string }) {
                 {alternatives.length > 0 && (
                   <>
                     <h3 className="group">대신 같은 분야에서 빌릴 수 있는 책</h3>
-                    <BookList books={alternatives} libraries={libraries} onRead={markRead} isPicked={isPicked} onPick={togglePick} />
+                    <BookList books={alternatives} libraries={libraries} onRead={markRead} isPicked={isPicked} onPick={togglePick} isWaiting={isWaiting} onWait={toggleWait} />
                     <h3 className="group">고른 질문의 추천 도서</h3>
                   </>
                 )}
-                <BookList books={books} libraries={libraries} onRead={markRead} isPicked={isPicked} onPick={togglePick} />
+                <BookList books={books} libraries={libraries} onRead={markRead} isPicked={isPicked} onPick={togglePick} isWaiting={isWaiting} onWait={toggleWait} />
                 <p className="note">대출 상태는 어제 기준이고, 많이 빌리는 판본 3개까지만 확인했어요.
                   가기 전에 도서관 홈페이지에서 한 번 더 확인하세요.</p>
               </>

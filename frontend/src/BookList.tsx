@@ -1,15 +1,18 @@
 import type { Book, Library, Status } from "./api";
+import { stateOf } from "./waiting";
 
 const STATUS_CLASS: Record<Status, string> = {
   "대출 가능": "available", "대출 중": "on-loan", "소장 안 함": "not-held", "확인 못 함": "unknown",
 };
 
-export function BookList({ books, libraries, onRead, isPicked, onPick }: {
+export function BookList({ books, libraries, onRead, isPicked, onPick, isWaiting, onWait }: {
   books: Book[];
   libraries: Library[];
   onRead?: (book: Book) => void;
   isPicked?: (book: Book) => boolean;
   onPick?: (book: Book) => void;
+  isWaiting?: (book: Book) => boolean;
+  onWait?: (book: Book) => void;
 }) {
   return (
     <ol className="books">
@@ -41,6 +44,10 @@ export function BookList({ books, libraries, onRead, isPicked, onPick }: {
           {onPick && isPicked && Object.values(book.statuses).includes("대출 가능") && (
             <button type="button" className="outline pick" aria-pressed={isPicked(book)} onClick={() => onPick(book)}
               aria-label={`${book.title} ${isPicked(book) ? "빌릴 책에 담았어요" : "빌리러 가기"}`}>{isPicked(book) ? "빌릴 책에 담았어요" : "빌리러 가기"}</button>
+          )}
+          {onWait && isWaiting && stateOf(book) === "대출 중" && (
+            <button type="button" className="outline pick" aria-pressed={isWaiting(book)} onClick={() => onWait(book)}
+              aria-label={`${book.title} ${isWaiting(book) ? "기다리는 중이에요" : "돌아오면 볼래요"}`}>{isWaiting(book) ? "기다리는 중이에요" : "돌아오면 볼래요"}</button>
           )}
         </li>
       ))}
