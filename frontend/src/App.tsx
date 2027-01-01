@@ -27,6 +27,7 @@ export function App({ initialPath }: { initialPath: string }) {
   const [found, setFound] = useState<Found>();
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [allSituations, setAllSituations] = useState(false);
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -37,12 +38,16 @@ export function App({ initialPath }: { initialPath: string }) {
 
   useEffect(() => {
     document.title = page.title;
+    setAllSituations(false);
+  }, [page]);
+
+  useEffect(() => {
     // 옆으로 미는 책과 질문에서 고른 것이 보이게 한다. 글꼴이 늦게 오면 폭이 달라지므로 그때 다시 맞춘다.
     const showChosen = () => main.current?.querySelectorAll<HTMLElement>(".lying > [aria-current], .side .questions > :has([aria-current])")
       .forEach((chosen) => { chosen.parentElement!.scrollLeft = chosen.offsetLeft - 20; });
     showChosen();
     document.fonts.ready.then(showChosen);
-  }, [page]);
+  }, [page, allSituations]);
 
   useEffect(() => {
     if (!questions.length || !libraries.length) return;
@@ -197,11 +202,15 @@ export function App({ initialPath }: { initialPath: string }) {
         <section className="stacks" aria-label="어떤 책을 찾으세요?">
           {situation ? (
             <>
-              <div className="lying">
-                {situations.map((one) => (
-                  <a key={one.slug} {...linkTo(situationPath(one), true)}
-                    aria-current={one === situation ? "page" : undefined}><span>{one.name}</span></a>
-                ))}
+              <div className="lying-row">
+                <div className={allSituations ? "lying all" : "lying"}>
+                  {situations.map((one) => (
+                    <a key={one.slug} {...linkTo(situationPath(one), true)}
+                      aria-current={one === situation ? "page" : undefined}><span>{one.name}</span></a>
+                  ))}
+                </div>
+                <button type="button" aria-expanded={allSituations}
+                  onClick={() => setAllSituations(!allSituations)}>{allSituations ? "접기" : `${situations.length}개 모두 보기`}</button>
               </div>
               <h1>{situation.name}</h1>
             </>
