@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { getRecommendations, type Book, type Found, type Library, type Question, type ReadBook, type RecommendedBook } from "./api";
 import { BookList } from "./BookList";
+import { Bookshelf } from "./Bookshelf";
 import { BorrowSlip } from "./BorrowSlip";
 import { facts } from "./facts";
 import { dayBefore, withSample } from "./comparison";
@@ -26,7 +27,7 @@ export function App({ initialPath }: { initialPath: string }) {
   const [found, setFound] = useState<Found>();
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const bookcase = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const goBack = () => setPage(findPage(location.pathname));
@@ -36,9 +37,11 @@ export function App({ initialPath }: { initialPath: string }) {
 
   useEffect(() => {
     document.title = page.title;
-    // 눕힌 책이 한 줄을 넘칠 때 고른 책이 보이게 한다.
-    const chosen = bookcase.current?.querySelector<HTMLElement>("[aria-current]");
-    if (chosen) bookcase.current!.scrollLeft = chosen.offsetLeft - 20;
+    // 옆으로 미는 책과 질문에서 고른 것이 보이게 한다. 글꼴이 늦게 오면 폭이 달라지므로 그때 다시 맞춘다.
+    const showChosen = () => main.current?.querySelectorAll<HTMLElement>(".lying > [aria-current], .side .questions > :has([aria-current])")
+      .forEach((chosen) => { chosen.parentElement!.scrollLeft = chosen.offsetLeft - 20; });
+    showChosen();
+    document.fonts.ready.then(showChosen);
   }, [page]);
 
   useEffect(() => {
@@ -116,6 +119,18 @@ export function App({ initialPath }: { initialPath: string }) {
         aria-label={`${question.text} GenRank 원문`}>GenRank</a>
     </li>
   );
+  const allQuestions = (
+    <details className="all-questions">
+      <summary>AI에게 실제로 한 질문 {situations.reduce((sum, one) => sum + one.questions.length, 0)}개 모두 보기</summary>
+      <p id="all-questions">질문마다 추천 도서 페이지가 따로 있어요. ({week} 측정 주)</p>
+      {situations.map((one) => (
+        <div key={one.slug}>
+          <h3>{one.name}</h3>
+          <ul className="questions">{one.questions.map(questionItem)}</ul>
+        </div>
+      ))}
+    </details>
+  );
   const libraryCard = (
     <section className="index-card" aria-labelledby="library">
       <div className="card-head">
@@ -157,6 +172,7 @@ export function App({ initialPath }: { initialPath: string }) {
       <main>
         <TownShelf comparison={comparison} week={week} libraries={libraries}
           onFirstLibrary={(library) => setLibraries([library])} />
+        {allQuestions}
         <section>
           <a className="outline" {...linkTo("/", true)}>상황별로 빌릴 책 찾기</a>
         </section>
@@ -177,22 +193,29 @@ export function App({ initialPath }: { initialPath: string }) {
           </>
         )}
       </header>
-      <main>
+      <main ref={main} className={situation && "found"}>
         <section className="stacks" aria-label="어떤 책을 찾으세요?">
-          {!situation && <h2>어떤 책을 찾으세요?</h2>}
-          <div className={situation ? "bookcase lying" : "bookcase"} ref={bookcase}>
-            {situations.map((one) => (
-              <a key={one.slug} {...linkTo(situationPath(one), true)}
-                aria-current={one === situation ? "page" : undefined}>
-                <span className="name">{one.name}</span>
-                <span className="label">질문 <b>{one.questions.length}개</b></span>
-              </a>
-            ))}
-          </div>
-          {situation && <h1>{situation.name}</h1>}
+          {situation ? (
+            <>
+              <div className="lying">
+                {situations.map((one) => (
+                  <a key={one.slug} {...linkTo(situationPath(one), true)}
+                    aria-current={one === situation ? "page" : undefined}><span>{one.name}</span></a>
+                ))}
+              </div>
+              <h1>{situation.name}</h1>
+            </>
+          ) : (
+            <>
+              <h2>나의 독서 취향 찾기</h2>
+              <p>고민을 담은 책을 선택해 보세요</p>
+              <Bookshelf situations={situations} week={week} questionItem={questionItem}
+                booksLink={(one) => linkTo(situationPath(one), true)} />
+            </>
+          )}
         </section>
 
-        {libraryCard}
+        {!situation && libraryCard}
         {!situation && waiting.length === 0 && (
           <p className="note">읽고 싶은 책이 대출 중이면 “돌아오면 볼래요”를 눌러 두세요. 다음에 올 때 돌아왔는지 여기서 먼저 알려 드려요.</p>
         )}
@@ -223,29 +246,21 @@ export function App({ initialPath }: { initialPath: string }) {
         )}
         {!situation && comparison && <Finding comparison={comparison} week={week} />}
 
-        {!situation && (
-          <details className="all-questions">
-            <summary>AI에게 실제로 한 질문 {situations.reduce((sum, one) => sum + one.questions.length, 0)}개 모두 보기</summary>
-            <p>질문마다 추천 도서 페이지가 따로 있어요. ({week} 측정 주)</p>
-            {situations.map((one) => (
-              <div key={one.slug}>
-                <h3>{one.name}</h3>
-                <ul className="questions">{one.questions.map(questionItem)}</ul>
-              </div>
-            ))}
-          </details>
-        )}
+        {!situation && allQuestions}
 
         {situation && (
-          <section aria-labelledby="question">
-            <h2 id="question" className="small">AI에게 실제로 한 질문 <small>{week} 측정 주</small></h2>
-            <ul className="questions">
-              {situation.questions.length > 1 && (
-                <li><a {...linkTo(situationPath(situation))}>{situation.questions.length}개 질문 모두</a></li>
-              )}
-              {situation.questions.map(questionItem)}
-            </ul>
-          </section>
+          <div className="side">
+            {libraryCard}
+            <section aria-labelledby="question">
+              <h2 id="question" className="small">AI에게 실제로 한 질문 <small>{week} 측정 주</small></h2>
+              <ul className="questions">
+                {situation.questions.length > 1 && (
+                  <li><a {...linkTo(situationPath(situation))}>{situation.questions.length}개 질문 모두</a></li>
+                )}
+                {situation.questions.map(questionItem)}
+              </ul>
+            </section>
+          </div>
         )}
 
         {situation && (

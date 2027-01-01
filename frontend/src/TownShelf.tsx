@@ -146,7 +146,7 @@ export function TownShelf({ comparison, week, libraries, onFirstLibrary }: {
                 {shelf.here.length > 0 && <p><b>서가에 있는 책 {shelf.here.length}권:</b> {titles(shelf.here)}</p>}
                 {shelf.notHeld.length > 0 && <p><b>소장하지 않은 책 {shelf.notHeld.length}권:</b> {titles(shelf.notHeld)}</p>}
                 {shelf.unknown.length > 0 && <p><b>확인 못 한 책 {shelf.unknown.length}권:</b> {titles(shelf.unknown)}</p>}
-                <p>GenRank.com {week} 측정 주에 AI 2곳 이상이 추천한 책 {shown.total}권을 조회했어요. 대출 상태는 도서관 정보나루의
+                <p>GenRank.com {week} 측정 주에 <a href="#all-questions">AI에게 한 질문</a>에서 2곳 이상이 추천한 책 {shown.total}권을 조회했어요. 대출 상태는 도서관 정보나루의
                   전날 기준이고, 책마다 많이 빌리는 판본 3개까지만 봤어요. 하루치 결과라 내일은 다를 수 있어요.</p>
               </details>
             </>

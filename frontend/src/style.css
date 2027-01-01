@@ -1,3 +1,6 @@
+@import "tailwindcss/theme" prefix(tw);
+@import "tailwindcss/utilities" prefix(tw);
+
 /* 글자는 여섯 단계(--t1~--t6), 간격은 8px의 배수(글자와 붙은 것만 4px)로 쓴다. */
 :root {
   --paper: #f2f5f3; --card: #ffffff; --ivory: #fbf8ef; --ink: #15231d; --soft: #55645d; --line: #cfd8d3;
@@ -29,80 +32,88 @@ header :focus-visible { outline-color: #fff; }
 .brand { display: flex; align-items: center; min-height: 40px; font-size: var(--t2); font-weight: 700; color: #cfe0d8; text-decoration: none; }
 main > *, footer { max-width: 800px; margin-inline: auto; padding: 0 20px; }
 main > section, main > details { margin-top: 40px; }
-main > .index-card + section, main > section + section:has(.summary) { margin-top: 24px; }
+main > .index-card + section, main > .side, .side > section + section, main > .side + section { margin-top: 24px; }
 .stacks + .index-card { margin-top: 24px; }
 .stacks:not(:has(.lying)) + .index-card { margin-top: -24px; z-index: 1; }
 
-/* 책장. 한 칸은 책 자리(--row)와 선반(--board)이고, 책이 넘치면 배경의 선반도 함께 늘어난다. */
-main > .stacks { max-width: none; margin-top: -1px; padding-block: 24px 40px; background: var(--green); color: #fff; }
+/* 책 아홉 권의 천(--cloth)과 금박(--foil) 색. 홈의 꽂힌 책과 상황 페이지의 눕힌 책이 함께 쓴다. */
+:is(.tomes > li, .lying > a) { --cloth: #6b1f2a; --foil: #f0d9a0; --tall: .86; }
+:is(.tomes > li, .lying > a):nth-child(9n+2) { --cloth: #1f4d7c; --foil: #f6ecd2; --tall: .97; }
+:is(.tomes > li, .lying > a):nth-child(9n+3) { --cloth: #d3a03c; --foil: #4a2c08; --tall: .8; }
+:is(.tomes > li, .lying > a):nth-child(9n+4) { --cloth: #1d2245; --tall: 1; }
+:is(.tomes > li, .lying > a):nth-child(9n+5) { --cloth: #e2dac8; --foil: #2c4538; --tall: .93; }
+:is(.tomes > li, .lying > a):nth-child(9n+6) { --cloth: #17503f; --tall: .99; }
+:is(.tomes > li, .lying > a):nth-child(9n+7) { --cloth: #983e23; --foil: #f7e2b4; --tall: .89; }
+:is(.tomes > li, .lying > a):nth-child(9n+8) { --cloth: #27292b; --tall: .96; }
+:is(.tomes > li, .lying > a):nth-child(9n) { --cloth: #5a2a55; --tall: .86; }
+
+main > .stacks { max-width: none; margin-top: -1px; padding-block: 24px 40px; color: #fff; background: radial-gradient(closest-side, #23503f, transparent), var(--green); }
+main > .stacks:has(.lying) { padding-block: 8px 24px; background: var(--green); }
 .stacks > * { max-width: 760px; margin-inline: auto; }
 .stacks :focus-visible { outline-color: #fff; }
-.bookcase { --row: 322px; --board: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
-  grid-auto-rows: var(--row); gap: var(--board) 3px; align-items: end;
-  box-sizing: content-box; max-width: 724px; min-height: var(--row); padding: 0 6px var(--board);
-  border: solid var(--oak); border-width: 12px 12px 0; border-radius: 4px 4px 0 0;
-  background: linear-gradient(transparent var(--row), var(--oak) var(--row), var(--oak) calc(100% - 4px), var(--oak-dark) calc(100% - 4px))
-    0 0 / 100% calc(var(--row) + var(--board)) var(--inside); }
-/* 책등. 천 질감과 접힌 홈은 모든 책이 같고, 장식(--deco)만 금박 줄·제목 띠·가죽 마디 세 가지로 다르다. */
-.bookcase a { --cloth: #6f2622; --foil: #f0d9a0; --line-of-foil: linear-gradient(var(--foil), var(--foil));
-  --ridge: linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .08) 40%, rgb(0 0 0 / .45));
-  display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 262px; padding: 26px 0 12px; text-decoration: none;
-  color: var(--foil); border: 0; border-radius: 1px 1px 0 0; box-shadow: 2px 0 4px rgb(0 0 0 / .55);
-  background: repeating-linear-gradient(90deg, #cdbf9f 0 2px, #8d7c5c 2px 3px) 50% 0 / calc(100% - 4px) 3px no-repeat,
-    var(--deco),
-    linear-gradient(90deg, rgb(0 0 0 / .5) 0 1px, rgb(255 255 255 / .14) 1px 2px, transparent 2px 6px,
-      rgb(0 0 0 / .38) 6px 7px, rgb(255 255 255 / .16) 7px 8px, transparent 8px calc(100% - 8px),
-      rgb(255 255 255 / .12) calc(100% - 8px) calc(100% - 7px), rgb(0 0 0 / .38) calc(100% - 7px) calc(100% - 6px),
-      transparent calc(100% - 6px) calc(100% - 1px), rgb(0 0 0 / .55) calc(100% - 1px)),
-    repeating-linear-gradient(0deg, rgb(0 0 0 / .09) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgb(255 255 255 / .05) 0 1px, transparent 1px 3px), var(--cloth); }
-.bookcase a:nth-child(9n+2) { --cloth: #1f4468; min-height: 300px; }
-.bookcase a:nth-child(9n+3) { --cloth: #c9a24e; --foil: #2b1d08; min-height: 250px; }
-.bookcase a:nth-child(9n+4) { --cloth: #33365c; --panel: #15172c; min-height: 306px; }
-.bookcase a:nth-child(9n+5) { --cloth: #ddd4bf; --foil: #24302b; min-height: 286px; }
-.bookcase a:nth-child(9n+6) { --cloth: #1b5549; min-height: 304px; }
-.bookcase a:nth-child(9n+7) { --cloth: #8a3b21; min-height: 274px; }
-.bookcase a:nth-child(9n+8) { --cloth: #3d4247; --panel: #17191c; min-height: 296px; }
-.bookcase a:nth-child(9n) { --cloth: #5b3350; min-height: 266px; }
-/* 금박 줄 */
-.bookcase a:is(:nth-child(9n+3), :nth-child(9n+5), :nth-child(9n+7)) {
-  --deco: var(--line-of-foil) 0 14px / 100% 2px no-repeat, var(--line-of-foil) 0 19px / 100% 1px no-repeat,
-    var(--line-of-foil) 0 calc(100% - 69px) / 100% 1px no-repeat, var(--line-of-foil) 0 calc(100% - 64px) / 100% 2px no-repeat; }
-/* 가죽 마디 */
-.bookcase a:is(:nth-child(9n+2), :nth-child(9n+6), :nth-child(9n)) {
-  --deco: var(--ridge) 0 12px / 100% 7px no-repeat, var(--line-of-foil) 0 22px / 100% 1px no-repeat,
-    var(--line-of-foil) 0 calc(100% - 73px) / 100% 1px no-repeat, var(--ridge) 0 calc(100% - 63px) / 100% 7px no-repeat; }
-/* 제목 띠 */
-.bookcase a:is(:nth-child(9n+1), :nth-child(9n+4), :nth-child(9n+8)) { padding-top: 18px;
-  --deco: var(--line-of-foil) 0 12px / 100% 1px no-repeat, var(--line-of-foil) 0 calc(100% - 63px) / 100% 1px no-repeat; }
-.bookcase a:is(:nth-child(9n+1), :nth-child(9n+4), :nth-child(9n+8)) .name { width: calc(100% - 16px);
-  background: var(--panel, #2a1210); border: solid var(--foil); border-width: 2px 0; }
-.bookcase .name { flex: 1; display: flex; align-items: center; justify-content: center; margin-bottom: 22px;
-  writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap;
-  font-size: var(--t2); letter-spacing: -.08em; word-spacing: -.75em; font-weight: 700; line-height: 1.2; }
-.bookcase .label { flex: none; width: calc(100% - 20px); max-width: 48px; padding: 3px 0; font-size: var(--t1); line-height: 1.3;
-  text-align: center; color: var(--ink); background: var(--ivory); border: 1px solid rgb(0 0 0 / .35); }
-.bookcase .label b { display: block; }
-.bookcase a:hover { transform: translateY(-6px); }
-.bookcase a[aria-current] { transform: translateY(-16px); box-shadow: 2px 0 4px rgb(0 0 0 / .55), 0 10px 10px -4px rgb(0 0 0 / .6); }
-.bookcase a[aria-current] .label { background: var(--mark); }
-.stacks h2 { margin-bottom: 16px; }
-
-/* 상황을 고른 뒤의 책장. 책을 눕혀 한 줄로 줄이고 결과에 자리를 내준다. */
-main > .stacks:has(.lying) { padding-block: 8px 24px; }
 .stacks h1 { padding-top: 24px; }
-.bookcase.lying { position: relative; display: flex; gap: 4px; min-height: 0; padding: 0; overflow-x: auto; scrollbar-width: none;
-  max-width: 760px; background: none; border-width: 0 0 8px; border-radius: 0; }
-.bookcase.lying a:nth-child(n) { flex: none; flex-direction: row; width: auto; min-height: 48px; padding: 0 20px; border-radius: 1px;
-  --deco: var(--line-of-foil) 10px 0 / 2px 100% no-repeat, var(--line-of-foil) calc(100% - 10px) 0 / 2px 100% no-repeat; }
-.bookcase.lying a:nth-child(n) .name { width: auto; margin: 0; padding: 4px 8px; writing-mode: horizontal-tb;
-  letter-spacing: -.02em; word-spacing: 0; background: none; border: 0; }
-.bookcase.lying .label { display: none; }
-.bookcase.lying a:nth-child(n):is(:hover, [aria-current]) { transform: none; }
-.bookcase.lying a:nth-child(n)[aria-current] .name { color: var(--ink); background: var(--mark); }
+.stacks > h2 { text-align: center; color: #f0d9a0; }
+.stacks > h2 + p { margin: 4px auto 16px; text-align: center; font-size: var(--t2); color: #cfe0d8; }
+
+/* 홈의 책장. 한 칸은 책 자리(--row)와 선반(--board)이고, 책이 두 줄이면 배경의 선반도 함께 늘어난다. */
+.tomes { --row: 312px; --board: 16px; --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='120'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .22' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .1 0 0 0 0 .03 0 0 0 1.5 -.45'/%3E%3C/filter%3E%3Crect width='400' height='120' filter='url(%23a)'/%3E%3C/svg%3E");
+  grid-auto-rows: var(--row); row-gap: var(--board); padding: 0 4px var(--board); border: solid #8d6036; border-width: 10px 8px 0; border-radius: 4px 4px 0 0;
+  box-shadow: inset 0 16px 24px -8px rgb(0 0 0 / .7), inset 12px 0 16px -8px rgb(0 0 0 / .6), inset -12px 0 16px -8px rgb(0 0 0 / .6), 0 8px 16px rgb(0 0 0 / .35);
+  background: linear-gradient(transparent var(--row), rgb(255 235 200 / .35) var(--row), transparent calc(var(--row) + 3px), transparent calc(100% - 4px), rgb(0 0 0 / .4)) 0 0 / 100% calc(var(--row) + var(--board)),
+    linear-gradient(#0000 var(--row), #a87443 var(--row)) 0 0 / 100% calc(var(--row) + var(--board)),
+    radial-gradient(80% 60% at 50% 40%, #1c4435, #0b1d17); }
+.tome { min-height: calc((var(--row) - 20px) * var(--tall)); padding: 20px 0 14px; color: var(--foil); border-radius: 3px 3px 1px 1px;
+  box-shadow: 0 -1px 0 rgb(255 255 255 / .25), 4px 0 8px rgb(0 0 0 / .55), 0 4px 6px rgb(0 0 0 / .6);
+  background: /* 금박 줄 */
+    linear-gradient(var(--foil), var(--foil)) 0 10px / 100% 1px no-repeat, linear-gradient(var(--foil), var(--foil)) 0 calc(100% - 46px) / 100% 1px no-repeat,
+    linear-gradient(var(--foil), var(--foil)) 0 calc(100% - 50px) / 100% 2px no-repeat,
+    /* 둥근 책등의 빛과 그늘 */
+    linear-gradient(90deg, rgb(0 0 0 / .5), rgb(0 0 0 / .1) 9%, rgb(255 255 255 / .2) 20%, rgb(255 255 255 / .05) 45%, rgb(0 0 0 / .08) 75%, rgb(0 0 0 / .5)),
+    linear-gradient(rgb(255 255 255 / .18), transparent 6px, transparent calc(100% - 30px), rgb(0 0 0 / .3)),
+    /* 천 */
+    repeating-linear-gradient(0deg, rgb(0 0 0 / .1) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(255 255 255 / .07) 0 1px, transparent 1px 3px), var(--cloth); }
+.tome:is(:hover, [aria-expanded="true"]) { box-shadow: 0 -1px 0 rgb(255 255 255 / .35), 8px 4px 16px rgb(0 0 0 / .6), 0 16px 12px -6px rgb(0 0 0 / .7); }
+/* 선반 아래로 늘어진 가름끈 */
+.tomes > li:nth-child(even) .tome::after { content: ""; position: absolute; top: 100%; left: 22%; width: 6px; height: 14px; background: var(--cloth); filter: brightness(1.25);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%); }
+.tome .title { width: calc(100% - 12px); margin-bottom: 42px; writing-mode: vertical-rl; text-orientation: upright;
+  font-size: var(--t2); letter-spacing: -.06em; word-spacing: -.6em; line-height: 1.2; text-shadow: 0 1px 1px rgb(0 0 0 / .35); }
+.tomes > li:is(:nth-child(9n+3), :nth-child(9n+5)) .title { text-shadow: 0 1px 0 rgb(255 255 255 / .3); }
+/* 금박 테두리. 남색 책에는 별, 초록 책에는 모서리 장식이 있다. */
+.tomes > li:is(:nth-child(9n+1), :nth-child(9n+4), :nth-child(9n+6), :nth-child(9n+8)) .title { border: 1px solid var(--foil); outline: 1px solid color-mix(in srgb, var(--foil) 45%, transparent); outline-offset: -4px; }
+.tomes > li:nth-child(9n+4) .title { background: radial-gradient(circle at 9px 9px, var(--foil) 1.2px, transparent 1.7px),
+  radial-gradient(circle at calc(100% - 9px) 9px, var(--foil) 1.2px, transparent 1.7px),
+  radial-gradient(circle at 9px calc(100% - 9px), var(--foil) 1.2px, transparent 1.7px),
+  radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), var(--foil) 1.2px, transparent 1.7px),
+  radial-gradient(circle at 50% 8px, var(--foil) 0.7px, transparent 1.2px),
+  radial-gradient(circle at 50% calc(100% - 8px), var(--foil) 0.7px, transparent 1.2px),
+  radial-gradient(circle at 8px 22px, var(--foil) 0.7px, transparent 1.2px),
+  radial-gradient(circle at calc(100% - 8px) 26px, var(--foil) 0.7px, transparent 1.2px),
+  radial-gradient(circle at 8px calc(100% - 26px), var(--foil) 0.7px, transparent 1.2px),
+  radial-gradient(circle at calc(100% - 8px) calc(100% - 22px), var(--foil) 0.7px, transparent 1.2px); }
+.tomes > li:nth-child(9n+6) .title { background: radial-gradient(circle at 0 0, transparent 7px, var(--foil) 7px 8px, transparent 8.5px) 0 0, radial-gradient(circle at 100% 0, transparent 7px, var(--foil) 7px 8px, transparent 8.5px) 100% 0,
+  radial-gradient(circle at 0 100%, transparent 7px, var(--foil) 7px 8px, transparent 8.5px) 0 100%, radial-gradient(circle at 100% 100%, transparent 7px, var(--foil) 7px 8px, transparent 8.5px) 100% 100%; background-size: 50% 50%; background-repeat: no-repeat; }
+.tome .badge { position: absolute; bottom: 14px; min-width: 48px; padding: 0 2px; font-size: var(--t1); font-weight: 600; line-height: 22px; letter-spacing: -.03em; color: #fff; background: rgb(0 0 0 / .62); box-shadow: 0 0 0 1px rgb(255 255 255 / .3); }
+.tome:hover .badge, .badge.lit { color: var(--ink); background: #fff; box-shadow: 0 0 0 1px #fff, 0 0 12px rgb(255 240 200 / .8); }
+
+/* 고른 책의 질문. 펼친 책장처럼 상아색 종이이다. */
+.opened { margin-top: 16px; padding: 16px; color: var(--ink); background: var(--ivory); border-top: 8px solid var(--oak); border-radius: 0 0 6px 6px; }
+.opened > p { font-size: var(--t2); color: var(--soft); }
+.opened > .primary { margin-top: 16px; }
+.opened :focus-visible { outline-color: var(--focus); outline-offset: -3px; }
+
+/* 상황 페이지의 책장. 책을 눕혀 한 줄로 줄이고 결과에 자리를 내준다. */
+.lying { position: relative; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 8px solid var(--oak); }
+.lying a { flex: none; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; color: var(--foil); text-decoration: none; border-radius: 1px;
+  background: linear-gradient(var(--foil), var(--foil)) 10px 0 / 2px 100% no-repeat, linear-gradient(var(--foil), var(--foil)) calc(100% - 10px) 0 / 2px 100% no-repeat,
+    linear-gradient(rgb(0 0 0 / .4), rgb(255 255 255 / .16) 20%, transparent 50%, rgb(0 0 0 / .4)),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / .1) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(255 255 255 / .07) 0 1px, transparent 1px 3px), var(--cloth); }
+.lying span { padding: 4px 8px; font-size: var(--t2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+.lying a[aria-current] span { color: var(--ink); background: var(--mark); }
 
 /* 도서관 목록 카드. 펼치면 아래에 카드를 서랍에 꿰던 구멍이 보인다. */
-main > .index-card { position: relative; width: calc(100% - 40px); max-width: 760px; padding: 8px 16px 16px;
+main > .index-card { width: calc(100% - 40px); max-width: 760px; }
+.index-card { position: relative; padding: 8px 16px 16px;
   background: var(--ivory); border: 2px solid var(--green); border-radius: 6px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-bottom: 16px; border-bottom: 2px solid #c8453b; }
 .card-head h2 { font-size: var(--t4); }
@@ -139,6 +150,12 @@ select { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding
 .questions a:hover { background: #dfeae4; }
 .questions a[aria-current] { font-weight: 700; background: #ffeba6; }
 .questions .source { flex: none; font-size: var(--t2); color: var(--soft); text-decoration: underline; }
+
+/* 상황 페이지에서는 질문을 옆으로 미는 한 줄로 줄여 첫 책을 위로 올린다. */
+.side .questions { position: relative; display: flex; gap: 8px; margin-inline: -20px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; border: 0; }
+.side .questions li { flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+.side .questions li:has([aria-current]) { background: #ffeba6; border-color: var(--mark); }
+.side .questions a { padding: 8px 12px; border-radius: 6px; }
 
 /* 결과 머리 */
 .summary { margin-bottom: 16px; }
@@ -186,9 +203,10 @@ select { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding
 .spine[data-class="3"] { --band: #e2a400; } .spine[data-class="4"] { --band: #1f8a5b; }
 .spine[data-class="5"] { --band: #1b79c0; } .spine[data-class="8"] { --band: #d2433c; }
 .spine[data-class="9"] { --band: #8a5a2b; }
+.about { min-width: 0; }
 .about > p { font-size: var(--t2); color: var(--soft); }
 /* 추천한 AI 한 곳이 책 한 권이다. */
-.ais { display: flex; align-items: flex-end; gap: 8px; margin-top: 4px; }
+.ais { display: flex; align-items: flex-end; gap: 8px; margin-top: 4px; white-space: nowrap; }
 .votes { display: flex; align-items: flex-end; gap: 1px; padding: 0 2px; border-bottom: 2px solid var(--oak); }
 .votes i { width: 6px; height: 16px; background: #1b5549; border-radius: 1px 1px 0 0; }
 .votes i:nth-child(3n+2) { height: 14px; background: #c9a24e; }
@@ -261,19 +279,35 @@ summary { min-height: 48px; padding: 12px 0; line-height: 24px; font-weight: 700
 details > ul:not([class]) > li { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
 footer { margin-top: 56px; padding-block: 24px 40px; font-size: var(--t2); color: var(--soft); }
 
-@media (max-width: 480px) {
-  .bookcase { padding-inline: 3px; border-width: 8px 8px 0; }
-}
 @media (min-width: 720px) {
   h1 { font-size: 2.5rem; }
   .primary { width: fit-content; min-width: 280px; }
+  .pick { justify-self: start; min-width: 280px; }
   .go > * { flex: none; }
-  .bookcase.lying { flex-wrap: wrap; }
-  .bookcase.lying a:nth-child(n) { flex: 1 0 auto; }
+  .lying, .side .questions { flex-wrap: wrap; }
+  .lying a { flex: 1 0 auto; }
+  .tomes { --row: 372px; --board: 20px; padding-inline: 8px; border-width: 12px 16px 0; }
+  .tome .title { font-size: var(--t3); }
+  .tome .badge { padding-inline: 5px; }
+}
+/* 넓은 화면의 상황 페이지. 왼쪽에 고르는 것, 오른쪽에 결과를 나란히 둔다. */
+@media (min-width: 1120px) {
+  header:has(+ .found) > *, .found > .stacks > * { max-width: 1080px; }
+  .found + footer { max-width: 1120px; }
+  .found { display: grid; grid-template-columns: 320px minmax(0, 1fr); column-gap: 40px; max-width: 1080px; margin-inline: auto; }
+  .found > * { grid-column: 2; width: 100%; max-width: none; margin-inline: 0; padding-inline: 0; }
+  .found > .stacks { grid-column: 1 / -1; width: auto; margin-inline: calc(50% - 50vw); }
+  .found > .side { grid-area: 2 / 1 / span 5; align-self: start; position: sticky; top: 24px; margin-top: 32px; }
+  .found > .side + section { grid-row: 2; margin-top: 32px; }
+  .found > .to-slip { grid-row: 2; align-self: end; width: calc(100% - 16px); max-width: none; margin: 0 8px -80px; }
+  .found > .slip { width: 100%; max-width: none; margin-top: 24px; }
+  .side .questions { display: block; margin-inline: 0; padding: 0; border-top: 2px solid var(--green); }
+  .side .questions li { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .side .questions a { padding: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .town-shelf i { animation: put .3s ease-out backwards; }
   @keyframes put { from { transform: translateY(-16px); opacity: 0; } }
-  button, .bookcase a, .questions a { transition: background-color .15s, border-color .15s, transform .15s; }
+  button, .questions a { transition: background-color .15s, border-color .15s, transform .15s; }
   .searching-books span { animation-name: pull; animation-duration: 1.4s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
 }

@@ -31,7 +31,7 @@ export function Finding({ comparison, week }: { comparison: Comparison; week: st
             중 <b>{top.available}번</b> 빌릴 수 있었어요.</p>
         )}
         <h3>어떻게 셌나요?</h3>
-        <p>GenRank.com {week} 측정 주에 AI 2곳 이상이 추천한 책 {comparison.books.length}권을 큰 도서관 {rows.length}곳에서
+        <p>GenRank.com {week} 측정 주에 <a href="#all-questions">AI에게 한 질문</a>에서 2곳 이상이 추천한 책 {comparison.books.length}권을 큰 도서관 {rows.length}곳에서
           조회했어요. 대출 상태는 도서관 정보나루의 {dayBefore(comparison.checked_on)} 기준이고, 책마다 많이 빌리는 판본 3개까지만
           봤어요. 하루치 결과라 다른 날이나 다른 도서관에서는 다를 수 있어요.</p>
         {rows.map((row) => row.onLoan.length > 0 && (
