@@ -119,7 +119,7 @@ export function App({ initialPath }: { initialPath: string }) {
   const libraryCard = (
     <section className="index-card" aria-labelledby="library">
       <div className="card-head">
-        <h2 id="library">내 도서관</h2>
+        <h2 id="library">{situation || libraries.length ? "내 도서관" : "어느 도서관에서 빌릴까요?"}</h2>
         {(picking || libraries.length > 0) && (
           <button type="button" className="text" aria-expanded={picking}
             onClick={() => setPicking(!picking)}>{picking ? "닫기" : "바꾸기"}</button>
@@ -129,7 +129,10 @@ export function App({ initialPath }: { initialPath: string }) {
         ? <LibraryPicker chosen={libraries}
             onDone={(chosen) => { setLibraries(chosen); setPicking(false); }} />
         : libraries.length > 0
-          ? <p>{libraries.map((library) => library.name).join(", ")}</p>
+          ? <>
+              <p>{libraries.map((library) => library.name).join(", ")}</p>
+              {!situation && <p className="soft">위 책장에서 고르면 여기서 빌릴 수 있는 책부터 나와요.</p>}
+            </>
           : <button type="button" className="primary" onClick={() => setPicking(true)}>내 도서관 고르기</button>}
     </section>
   );
@@ -189,20 +192,23 @@ export function App({ initialPath }: { initialPath: string }) {
           {situation && <h1>{situation.name}</h1>}
         </section>
 
+        {libraryCard}
+        {!situation && waiting.length === 0 && (
+          <p className="note">읽고 싶은 책이 대출 중이면 “돌아오면 볼래요”를 눌러 두세요. 다음에 올 때 돌아왔는지 여기서 먼저 알려 드려요.</p>
+        )}
         {!situation && waiting.length > 0 && libraries.length > 0 && (
           <WaitingBooks waiting={waiting} libraries={libraries} questions={situations.flatMap((one) => one.questions)}
             onRemove={stopWaiting} onPick={(book) => { togglePick(book); stopWaiting(book); }} />
         )}
         {!situation && borrowing}
-        {!situation && comparison && <Finding comparison={comparison} week={week} />}
         {!situation && (
           <section className="to-shelf">
             <a className="outline" {...linkTo(shelfPage.path, true)}>우리 동네 책장은 몇 자리나 비었을까?</a>
           </section>
         )}
         {!situation && sample && (
-          <section aria-labelledby="example">
-            <h2 id="example">{shown[0].name}에서 찾으면 이렇게 나와요</h2>
+          <details>
+            <summary>예시: {shown[0].name}에서 찾으면 이렇게 나와요</summary>
             <p className="soft">“{example.name}”를 골랐을 때, {dayBefore(sample.checked_on)} 기준 결과예요.
               AI에게 한 질문은{" "}
               {example.questions.map((question, n) => (
@@ -213,13 +219,9 @@ export function App({ initialPath }: { initialPath: string }) {
             <BookList books={withSample(example.books, sample).slice(0, 3)} libraries={shown} />
             <a className="primary" {...toExample}
               onClick={(event) => { setPicking(true); toExample.onClick(event); }}>내 도서관에서 찾아보기</a>
-          </section>
+          </details>
         )}
-
-        {libraryCard}
-        {!situation && waiting.length === 0 && (
-          <p className="note">읽고 싶은 책이 대출 중이면 “돌아오면 볼래요”를 눌러 두세요. 다음에 올 때 돌아왔는지 여기서 먼저 알려 드려요.</p>
-        )}
+        {!situation && comparison && <Finding comparison={comparison} week={week} />}
 
         {!situation && (
           <details className="all-questions">
